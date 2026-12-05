@@ -1,0 +1,194 @@
+from datetime import datetime, timezone
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import relationship
+
+from .database import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), unique=True, index=True, nullable=False)
+    full_name = Column(String(255), nullable=False)
+    title = Column(String(255), default="Growth Manager")
+    password_hash = Column(String(255), nullable=False)
+    is_demo = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=utcnow)
+
+    memberships = relationship("WorkspaceMember", back_populates="user", cascade="all, delete-orphan")
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+
+    id = Column(Integer, primary_key=True, index=True)
+    slug = Column(String(120), unique=True, index=True, nullable=False)
+    name = Column(String(255), nullable=False)
+    currency = Column(String(16), default="USD")
+    avg_booking_value = Column(Float, default=420.0)
+    gross_margin_pct = Column(Float, default=12.0)
+    min_group_size = Column(Integer, default=300)
+    default_weeks = Column(Float, default=4.0)
+
+    llm_provider = Column(String(64), nullable=True)
+    llm_api_key = Column(String(512), nullable=True)
+    llm_model = Column(String(128), nullable=True)
+    llm_base_url = Column(String(512), nullable=True)
+
+    active_dataset_id = Column(Integer, nullable=True)
+    active_model_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+
+    members = relationship("WorkspaceMember", back_populates="workspace", cascade="all, delete-orphan")
+    datasets = relationship("DatasetSnapshot", back_populates="workspace", cascade="all, delete-orphan")
+    models = relationship("TrainedModel", back_populates="workspace", cascade="all, delete-orphan")
+    experiments = relationship("Experiment", back_populates="workspace", cascade="all, delete-orphan")
+    audit_logs = relationship("AuditLog", back_populates="workspace", cascade="all, delete-orphan")
+
+
+class WorkspaceMember(Base):
+    __tablename__ = "workspace_members"
+
+    id = Column(Integer, primary_key=True, index=True)
+    workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    role = Column(String(32), default="analyst")  # analyst | approver | admin
+    created_at = Column(DateTime, default=utcnow)
+
+    workspace = relationship("Workspace", back_populates="members")
+    user = relationship("User", back_populates="memberships")
+
+
+class DatasetSnapshot(Base):
+    __tablename__ = "dataset_snapshots"
+
+    id = Column(Integer, primary_key=True, index=True)
+    workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), index=True, nullable=False)
+    name = Column(String(255), nullable=False)
+    period_label = Column(String(128), default="Current 4-Week Export")
+    file_path = Column(String(512), nullable=False)
+    column_mapping_json = Column(Text, default="{}")
+    weeks_covered = Column(Float, default=4.0)
+    min_n = Column(Integer, default=300)
+
+    total_rows = Column(Integer, default=0)
+    usable_rows = Column(Integer, default=0)
+    bookings = Column(Integer, default=0)
+    booking_rate = Column(Float, default=0.0)
+    blocked = Column(Boolean, default=False)
+    has_warnings = Column(Boolean, default=False)
+
+    has_timestamp = Column(Boolean, default=False)
+    has_user_id = Column(Boolean, default=False)
+    has_revenue = Column(Boolean, default=False)
+    avg_order_value = Column(Float, nullable=True)
+
+    checks_json = Column(Text, default="[]")
+    summary_cache_json = Column(Text, default="{}")
+    uploaded_by_name = Column(String(255), default="System")
+    is_sample = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=utcnow)
+
+    workspace = relationship("Workspace", back_populates="datasets")
+
+
+class TrainedModel(Base):
+    __tablename__ = "trained_models"
+
+    id = Column(Integer, primary_key=True, index=True)
+    workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), index=True, nullable=False)
+    dataset_id = Column(Integer, nullable=True)
+    name = Column(String(255), nullable=False)
+    version_tag = Column(String(64), default="v1.0")
+    model_path = Column(String(512), nullable=False)
+
+    roc_auc = Column(Float, default=0.0)
+    top20_booking_rate = Column(Float, default=0.0)
+    test_base_rate = Column(Float, default=0.0)
+    test_rows = Column(Integer, default=0)
+    n_estimators = Column(Integer, default=40)
+    max_depth = Column(Integer, default=8)
+
+    decile_rates_json = Column(Text, default="[]")
+    params_json = Column(Text, default="{}")
+    is_prebuilt = Column(Boolean, default=False)
+    created_by_name = Column(String(255), default="System")
+    created_at = Column(DateTime, default=utcnow)
+
+    workspace = relationship("Workspace", back_populates="models")
+
+
+class Experiment(Base):
+    __tablename__ = "experiments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), index=True, nullable=False)
+    dataset_id = Column(Integer, nullable=True)
+    exp_code = Column(String(32), index=True, nullable=False)
+    pattern_key = Column(String(255), nullable=False)
+    pattern_label = Column(String(255), nullable=False)
+    pattern_statement = Column(Text, default="")
+    why_this_pattern = Column(Text, default="")
+    hypothesis = Column(Text, default="")
+    change_to_test = Column(Text, nullable=False)
+    control_desc = Column(Text, default="Usual checkout, no change.")
+    target_filter = Column(Text, default="")
+    primary_metric = Column(Text, default="")
+    guardrail_metrics_json = Column(Text, default="[]")
+    decision_rule = Column(Text, default="")
+    risks_json = Column(Text, default="[]")
+    manager_question = Column(Text, default="")
+    source = Column(String(32), default="rules")  # rules | ai | manual
+
+    baseline_rate = Column(Float, default=0.0)
+    relative_lift = Column(Float, default=0.2)
+    target_rate = Column(Float, default=0.0)
+    per_group_sample = Column(Integer, default=0)
+    planned_weeks = Column(Integer, default=0)
+    weekly_attempts = Column(Integer, default=0)
+
+    ice_impact = Column(Float, default=8.0)
+    ice_confidence = Column(Float, default=7.5)
+    ice_ease = Column(Float, default=8.0)
+    ice_score = Column(Float, default=7.8)
+    est_monthly_revenue_at_stake = Column(Float, default=0.0)
+
+    # Status: Pending Approval | Planned | Running | Finished | Rolled Out | Stopped | Rejected
+    status = Column(String(32), default="Planned")
+    created_by_name = Column(String(255), default="Growth Manager")
+    approved_by_name = Column(String(255), nullable=True)
+    approval_note = Column(Text, nullable=True)
+    approved_at = Column(DateTime, nullable=True)
+    is_demo = Column(Boolean, default=False)
+
+    control_attempts = Column(Integer, nullable=True)
+    control_bookings = Column(Integer, nullable=True)
+    variant_attempts = Column(Integer, nullable=True)
+    variant_bookings = Column(Integer, nullable=True)
+    result_json = Column(Text, nullable=True)
+
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
+
+    workspace = relationship("Workspace", back_populates="experiments")
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), index=True, nullable=False)
+    actor_name = Column(String(255), nullable=False)
+    actor_role = Column(String(64), default="analyst")
+    action = Column(String(64), nullable=False)
+    entity_type = Column(String(64), default="system")
+    entity_ref = Column(String(128), default="")
+    detail = Column(Text, default="")
+    created_at = Column(DateTime, default=utcnow)
+
+    workspace = relationship("Workspace", back_populates="audit_logs")

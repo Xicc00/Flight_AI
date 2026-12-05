@@ -1,0 +1,390 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { CheckCircle2, Cpu, Download, Play, Upload } from 'lucide-react';
+import { apiFetch } from '../api/client';
+import { RadialGauge, SpotlightCard } from '../components/MotionPrimitives';
+import { useApp } from '../context/AppContext';
+import { fmtInt, fmtPct } from '../utils/format';
+
+export const ModelStudioPage: React.FC = () => {
+  const { dataVersion, bumpDataVersion, refreshWorkspaceAndDatasets, showToast, lang } = useApp();
+  const [data, setData] = useState<any>(null);
+  const [nEstimators, setNEstimators] = useState<number>(40);
+  const [maxDepth, setMaxDepth] = useState<number>(8);
+  const [minLeaf] = useState<number>(25);
+  const [modelName, setModelName] = useState<string>('');
+  const [training, setTraining] = useState<boolean>(false);
+
+  const zh = lang === 'zh';
+
+  const loadModels = useCallback(async () => {
+    try {
+      const res = await apiFetch('/api/models');
+      setData(res);
+    } catch (e: any) {
+      showToast(e.message || 'Failed to load model studio');
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    loadModels();
+  }, [dataVersion, loadModels]);
+
+  const handleTrain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTraining(true);
+    try {
+      const res = await apiFetch('/api/models/train', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: modelName.trim() || undefined,
+          n_estimators: nEstimators,
+          max_depth: maxDepth,
+          min_samples_leaf: minLeaf,
+        }),
+      });
+      await refreshWorkspaceAndDatasets();
+      await loadModels();
+      showToast(
+        zh
+          ? `在线训练完成！新模型 ROC-AUC = ${res.model.roc_auc.toFixed(4)}，前 20% 转化率 = ${fmtPct(res.model.top20_booking_rate)}`
+          : `Model trained! Hold-out ROC-AUC = ${res.model.roc_auc.toFixed(4)}, Top-20% = ${fmtPct(res.model.top20_booking_rate)}`
+      );
+      setModelName('');
+    } catch (ex: any) {
+      showToast(ex.message || 'Training failed');
+    } finally {
+      setTraining(false);
+    }
+  };
+
+  const handleUploadForest = async (file: File | null) => {
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      await apiFetch('/api/models/upload', { method: 'POST', body: fd });
+      await refreshWorkspaceAndDatasets();
+      await loadModels();
+      showToast(zh ? '外部 forest.json 模型已上传并激活' : 'Uploaded forest.json model and activated');
+    } catch (ex: any) {
+      showToast(ex.message || 'Model upload failed');
+    }
+  };
+
+  const handleActivate = async (id: number) => {
+    await apiFetch(`/api/models/${id}/activate`, { method: 'POST' });
+    bumpDataVersion();
+    await loadModels();
+    showToast(zh ? '已切换活跃评分模型' : 'Switched active scoring model');
+  };
+
+  const active = data?.active_model;
+  const thesis = data?.thesis_baseline;
+  const deciles: number[] = active?.decile_rates || [];
+  const maxDec = deciles.length ? Math.max(...deciles) * 1.15 : 0.5;
+  const drivers: any[] = data?.global_drivers || [];
+  const maxDrv = drivers.length ? drivers[0].mean_abs_effect || 0.01 : 0.01;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Benchmark + Animated Decile Lift Chart */}
+        <SpotlightCard className="lg:col-span-7 p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
+                {zh ? '步骤 3 · 随机森林排序评估与十分位校准' : 'Step 3 · Random Forest Ranking & Decile Calibration'}
+              </span>
+              <h2 className="font-display text-xl font-extrabold mt-0.5">
+                {zh ? '模型预测性能对比 (20% 留出集验证)' : 'Model Hold-Out Benchmark'}
+              </h2>
+            </div>
+
+            {active && (
+              <div className="flex items-center gap-4">
+                <RadialGauge
+                  value={active.roc_auc}
+                  max={1}
+                  label="ROC-AUC"
+                  displayText={active.roc_auc.toFixed(3)}
+                  gradientId="aucGauge"
+                />
+                <RadialGauge
+                  value={active.top20_booking_rate}
+                  max={0.5}
+                  label="Top-20% Conv"
+                  displayText={fmtPct(active.top20_booking_rate, 0)}
+                  gradientId="top20Gauge"
+                />
+              </div>
+            )}
+          </div>
+
+          {thesis && (
+            <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--line)' }}>
+              <table className="w-full text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b text-xs uppercase" style={{ borderColor: 'var(--line)', color: 'var(--muted)', backgroundColor: 'var(--surface-2)' }}>
+                    <th className="py-2.5 text-left">{zh ? '模型架构' : 'Model Architecture'}</th>
+                    <th className="py-2.5 text-right whitespace-nowrap">ROC-AUC</th>
+                    <th className="py-2.5 text-right whitespace-nowrap">{zh ? '前 20% 转化率' : 'Top-Fifth Rate'}</th>
+                    <th className="py-2.5 text-right whitespace-nowrap">{zh ? '平均基准' : 'Average'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-b" style={{ borderColor: 'var(--line)' }}>
+                    <td className="py-3">{thesis.name}</td>
+                    <td className="py-3 text-right font-num">{thesis.auc.toFixed(4)}</td>
+                    <td className="py-3 text-right font-num">{fmtPct(thesis.top20_booking_rate, 2)}</td>
+                    <td className="py-3 text-right font-num">{fmtPct(thesis.test_base_rate, 2)}</td>
+                  </tr>
+                  {active && (
+                    <tr
+                      style={{
+                        background: 'linear-gradient(90deg, rgba(99, 102, 241, 0.16) 0%, rgba(6, 182, 212, 0.08) 100%)',
+                      }}
+                    >
+                      <td className="py-3 font-bold">
+                        {active.name}{' '}
+                        <span className="font-num text-xs text-cyan-400">({active.version_tag})</span>
+                      </td>
+                      <td className="py-3 text-right font-num font-extrabold text-cyan-400">{active.roc_auc.toFixed(4)}</td>
+                      <td className="py-3 text-right font-num font-extrabold text-emerald-400">{fmtPct(active.top20_booking_rate, 2)}</td>
+                      <td className="py-3 text-right font-num">{fmtPct(active.test_base_rate, 2)}</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Animated Decile Column Chart */}
+          {deciles.length > 0 && (
+            <div className="pt-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider mb-4" style={{ color: 'var(--muted)' }}>
+                {zh ? '留出测试集：按预测分十分位分组的实际完单率（D1 最高）' : 'Held-Out Test: Actual Booking Rate by Score Tenth (D1 = Highest)'}
+              </h3>
+              <div className="relative h-48 pt-6 border-b flex items-end gap-2.5 px-2" style={{ borderColor: 'var(--line)' }}>
+                {deciles.map((v, i) => {
+                  const hPct = Math.max(3, (100 * v) / maxDec);
+                  const barGrad =
+                    i < 2
+                      ? 'linear-gradient(180deg, #10b981 0%, #06b6d4 100%)'
+                      : i < 5
+                      ? 'linear-gradient(180deg, #6366f1 0%, #8b5cf6 100%)'
+                      : 'linear-gradient(180deg, #64748b 0%, #334155 100%)';
+                  return (
+                    <div key={i} className="flex-1 h-full flex items-end group">
+                      <motion.div
+                        className="relative w-full rounded-t-lg shadow-md"
+                        style={{ background: barGrad }}
+                        initial={{ height: 0 }}
+                        animate={{ height: `${hPct.toFixed(1)}%` }}
+                        transition={{ duration: 0.7, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <span className="absolute -top-5 inset-x-0 text-center text-[11px] font-num font-bold">
+                          {fmtPct(v, 0)}
+                        </span>
+                      </motion.div>
+                    </div>
+                  );
+                })}
+                <div
+                  className="absolute inset-x-0 border-t-2 border-dashed pointer-events-none"
+                  style={{
+                    bottom: `${((100 * (active?.test_base_rate || 0.15)) / maxDec).toFixed(1)}%`,
+                    borderColor: '#f43f5e',
+                  }}
+                />
+              </div>
+              <div className="flex gap-2.5 px-2 pt-1.5 text-[11px] font-num font-semibold" style={{ color: 'var(--muted)' }}>
+                {deciles.map((_, i) => (
+                  <span key={i} className="flex-1 text-center">
+                    D{i + 1}
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs mt-2.5" style={{ color: 'var(--muted)' }}>
+                {zh
+                  ? `玫红虚线为基准平均完单率 (${fmtPct(active?.test_base_rate)})；评估基于 ${fmtInt(active?.test_rows)} 条分层抽样留出数据。`
+                  : `Dashed rose line: base booking rate (${fmtPct(active?.test_base_rate)}). Evaluated on ${fmtInt(active?.test_rows)} held-out attempts.`}
+              </p>
+            </div>
+          )}
+        </SpotlightCard>
+
+        {/* Right: Global TreeSHAP Drivers */}
+        <SpotlightCard delay={0.1} className="lg:col-span-5 p-6 space-y-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
+              {zh ? '全量特征归因解释' : 'Explainable AI · TreeSHAP'}
+            </span>
+            <h2 className="font-display text-xl font-extrabold mt-0.5">
+              {zh ? '影响模型评分的全局特征权重' : 'What Drives the Scores Globally'}
+            </h2>
+            <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>
+              {zh
+                ? `已对 ${fmtInt(data?.scored_rows)} 条预订尝试执行向量化路径归因。`
+                : `Mean absolute tree-path contribution across ${fmtInt(data?.scored_rows)} scored attempts.`}
+            </p>
+          </div>
+
+          <div className="space-y-2.5 pt-1">
+            {drivers.map((d, idx) => (
+              <div key={d.feature} className="grid grid-cols-12 items-center gap-2 text-xs">
+                <span className="col-span-5 truncate font-medium" title={d.label}>
+                  {d.label}
+                </span>
+                <div className="col-span-5 h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--paper)' }}>
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{
+                      background: 'linear-gradient(90deg, #6366f1 0%, #a855f7 55%, #06b6d4 100%)',
+                    }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min(100, (100 * d.mean_abs_effect) / maxDrv).toFixed(1)}%` }}
+                    transition={{ duration: 0.65, delay: idx * 0.03 }}
+                  />
+                </div>
+                <span className="col-span-2 text-right font-num font-semibold">{d.mean_abs_effect.toFixed(3)}</span>
+              </div>
+            ))}
+          </div>
+        </SpotlightCard>
+      </div>
+
+      {/* Online Retraining Studio */}
+      <SpotlightCard delay={0.16} className="p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #ec4899, #8b5cf6)' }}>
+              <Cpu className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-display text-lg font-extrabold">
+                {zh ? '在线按旅行社自有数据重训模型 (Online scikit-learn Retraining)' : 'Train / Retrain Agency-Specific Model Online'}
+              </h3>
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                {zh
+                  ? '基于当前活跃数据快照一键在线重训随机森林，自动输出留出集 AUC 并注册新版本。'
+                  : 'Train a bespoke Random Forest directly on the active dataset snapshot and version it.'}
+              </p>
+            </div>
+          </div>
+
+          <label className="glass-card inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer hover:border-[var(--accent)]">
+            <Upload className="w-3.5 h-3.5 text-indigo-400" />
+            {zh ? '导入外部 forest.json' : 'Upload forest.json'}
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={(e) => handleUploadForest(e.target.files?.[0] || null)}
+            />
+          </label>
+        </div>
+
+        <form onSubmit={handleTrain} className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+          <label className="text-xs flex flex-col gap-1.5 sm:col-span-2">
+            <span className="font-semibold" style={{ color: 'var(--muted)' }}>{zh ? '模型版本名称（可选）' : 'Custom Model Name (optional)'}</span>
+            <input
+              type="text"
+              placeholder={zh ? '如：Q4 亚太航线重训版' : 'e.g. Q4 APAC Route Retrain'}
+              value={modelName}
+              onChange={(e) => setModelName(e.target.value)}
+              className="rounded-xl border px-3.5 py-2 text-xs"
+              style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)' }}
+            />
+          </label>
+
+          <label className="text-xs flex flex-col gap-1.5">
+            <span className="font-semibold" style={{ color: 'var(--muted)' }}>Trees (n_estimators)</span>
+            <input
+              type="number"
+              min={10}
+              max={150}
+              value={nEstimators}
+              onChange={(e) => setNEstimators(Number(e.target.value) || 40)}
+              className="rounded-xl border px-3.5 py-2 text-xs font-num"
+              style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)' }}
+            />
+          </label>
+
+          <label className="text-xs flex flex-col gap-1.5">
+            <span className="font-semibold" style={{ color: 'var(--muted)' }}>Max Depth</span>
+            <input
+              type="number"
+              min={3}
+              max={14}
+              value={maxDepth}
+              onChange={(e) => setMaxDepth(Number(e.target.value) || 8)}
+              className="rounded-xl border px-3.5 py-2 text-xs font-num"
+              style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)' }}
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={training}
+            className="btn-aurora inline-flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-4 text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            <Play className="w-3.5 h-3.5" />
+            {training ? (zh ? '正在拟合随机森林…' : 'Training RF…') : zh ? '立即在线重训' : 'Train Model Now'}
+          </button>
+        </form>
+
+        <div className="overflow-x-auto pt-1">
+          <table className="w-full text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b text-xs uppercase" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+                <th className="py-2.5 text-left">{zh ? '版本' : 'Version'}</th>
+                <th className="py-2.5 text-left">{zh ? '模型名称' : 'Model Name'}</th>
+                <th className="py-2.5 text-right">ROC-AUC</th>
+                <th className="py-2.5 text-right">{zh ? '前 20% 转化率' : 'Top-20% Rate'}</th>
+                <th className="py-2.5 text-right">{zh ? '树数量 / 深度' : 'Trees / Depth'}</th>
+                <th className="py-2.5 text-right">{zh ? '操作' : 'Actions'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data?.models || []).map((m: any) => (
+                <tr key={m.id} className="border-b last:border-0 hover:bg-indigo-500/5 transition" style={{ borderColor: 'var(--line)' }}>
+                  <td className="py-3 font-num text-xs text-cyan-400">{m.version_tag}</td>
+                  <td className="py-3 font-semibold">{m.name}</td>
+                  <td className="py-3 text-right font-num font-bold">{m.roc_auc.toFixed(4)}</td>
+                  <td className="py-3 text-right font-num text-emerald-400">{fmtPct(m.top20_booking_rate, 2)}</td>
+                  <td className="py-3 text-right font-num">
+                    {m.n_estimators} / d={m.max_depth}
+                  </td>
+                  <td className="py-3 text-right space-x-2 whitespace-nowrap">
+                    <a
+                      href={`/api/models/${m.id}/download`}
+                      className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold hover:border-[var(--accent)]"
+                      style={{ borderColor: 'var(--line)' }}
+                    >
+                      <Download className="w-3 h-3" /> JSON
+                    </a>
+                    {m.is_active ? (
+                      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'var(--good-soft)', color: 'var(--good)' }}>
+                        <CheckCircle2 className="w-3 h-3" /> {zh ? '活跃' : 'Active'}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleActivate(m.id)}
+                        className="rounded-lg border px-2.5 py-1 text-[11px] font-bold cursor-pointer hover:border-[var(--accent)]"
+                        style={{ borderColor: 'var(--line)' }}
+                      >
+                        {zh ? '激活' : 'Activate'}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </SpotlightCard>
+    </div>
+  );
+};

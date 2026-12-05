@@ -1,0 +1,12 @@
+node_modules
+frontend/node_modules
+frontend/dist
+__pycache__
+*.pyc
+backend/storage/*.db
+backend/storage/*.db-journal
+backend/storage/datasets/*
+backend/storage/models/*
+.git
+.env
+.pytest_cache

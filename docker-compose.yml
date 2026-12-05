@@ -1,0 +1,44 @@
+services:
+  flightpulse:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: flightpulse-ai
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      - APP_ENV=production
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-in-production-min-32-chars}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/backend/storage/flightpulse.db}
+      - LLM_PROVIDER=${LLM_PROVIDER:-gemini}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_MODEL=${LLM_MODEL:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+    volumes:
+      - flightpulse_storage:/app/backend/storage
+    restart: unless-stopped
+
+  # Optional PostgreSQL 16 profile: run with `docker compose --profile postgres up -d`
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: flightpulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-flightpulse_secret}
+      POSTGRES_DB: flightpulse
+    volumes:
+      - flightpulse_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flightpulse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  flightpulse_storage:
+  flightpulse_pgdata:

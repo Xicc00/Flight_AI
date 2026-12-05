@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: flightpulse-ai
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: flightpulse-data
+      mountPath: /app/backend/storage
+      sizeGB: 2
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: gemini
