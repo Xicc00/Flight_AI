@@ -1,5 +1,5 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3,
   Bot,
@@ -17,6 +17,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
+import { CursorGlow } from './MotionPrimitives';
 import { NavTab, useApp } from '../context/AppContext';
 import { fmtInt, fmtPct } from '../utils/format';
 
@@ -41,6 +42,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   } = useApp();
 
   const zh = lang === 'zh';
+  const [hoveredNav, setHoveredNav] = useState<NavTab | null>(null);
   const activeDs = datasets.find((d) => d.is_active) || datasets[0] || null;
 
   const navItems: Array<{ key: NavTab; label: string; icon: React.ReactNode; color: string }> = [
@@ -67,12 +69,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   return (
     <div className="relative min-h-screen flex flex-col md:flex-row">
-      {/* Persistent Ambient Aurora Mesh */}
+      {/* Persistent Ambient Aurora Mesh + Spring Cursor Halo */}
       <div className="aurora-bg">
         <div className="aurora-orb-1" />
         <div className="aurora-orb-2" />
         <div className="aurora-orb-3" />
       </div>
+      <CursorGlow />
 
       {/* Left Frosted Glass SaaS Sidebar */}
       <aside
@@ -81,8 +84,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       >
         <div className="p-4 space-y-4">
           {/* Brand Header */}
-          <div className="flex items-center gap-3 px-1">
-            <div
+          <div className="group flex items-center gap-3 px-1 cursor-pointer" onClick={() => setActiveTab('week')}>
+            <motion.div
+              whileHover={{ rotate: 14, scale: 1.1 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
               className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white"
               style={{
                 background: 'linear-gradient(135deg, #4f46e5 0%, #8b5cf6 52%, #06b6d4 100%)',
@@ -90,7 +95,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               }}
             >
               <Plane className="w-5 h-5" />
-            </div>
+            </motion.div>
             <div className="min-w-0">
               <div className="font-display font-extrabold text-base leading-tight truncate flex items-center gap-1.5">
                 <span>FlightPulse</span>
@@ -135,21 +140,39 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
           )}
 
-          {/* Animated Navigation Menu */}
-          <nav className="flex flex-wrap md:flex-col gap-1">
+          {/* Animated Navigation Menu with Gliding Hover Highlight */}
+          <nav
+            className="flex flex-wrap md:flex-col gap-1"
+            onMouseLeave={() => setHoveredNav(null)}
+          >
             {navItems.map((item) => {
               const active = activeTab === item.key;
+              const isHov = hoveredNav === item.key;
               return (
                 <button
                   key={item.key}
                   type="button"
+                  onMouseEnter={() => setHoveredNav(item.key)}
                   onClick={() => setActiveTab(item.key)}
-                  className="relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs sm:text-[13.5px] transition cursor-pointer"
+                  className="group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs sm:text-[13.5px] transition cursor-pointer"
                   style={{
-                    color: active ? 'var(--ink)' : 'var(--muted)',
+                    color: active || isHov ? 'var(--ink)' : 'var(--muted)',
                     fontWeight: active ? 700 : 500,
                   }}
                 >
+                  <AnimatePresence>
+                    {isHov && !active && (
+                      <motion.div
+                        layoutId="sidebarHoverPill"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                        className="absolute inset-0 rounded-xl -z-10"
+                        style={{ backgroundColor: 'var(--surface-2)' }}
+                      />
+                    )}
+                  </AnimatePresence>
                   {active && (
                     <motion.div
                       layoutId="sidebarActivePill"
@@ -157,22 +180,24 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                       className="absolute inset-0 rounded-xl -z-10 border"
                       style={{
                         background:
-                          'linear-gradient(90deg, rgba(99, 102, 241, 0.16) 0%, rgba(6, 182, 212, 0.08) 100%)',
+                          'linear-gradient(90deg, rgba(99, 102, 241, 0.18) 0%, rgba(6, 182, 212, 0.10) 100%)',
                         borderColor: 'var(--line-strong)',
                       }}
                     />
                   )}
                   <span
-                    className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-transform"
+                    className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 group-hover:scale-115 group-hover:-rotate-6"
                     style={{
-                      backgroundColor: active ? item.color : 'var(--surface-2)',
-                      color: active ? '#ffffff' : item.color,
-                      boxShadow: active ? `0 4px 12px -2px ${item.color}80` : 'none',
+                      backgroundColor: active || isHov ? item.color : 'var(--surface-2)',
+                      color: active || isHov ? '#ffffff' : item.color,
+                      boxShadow: active || isHov ? `0 6px 16px -2px ${item.color}95` : 'none',
                     }}
                   >
                     {item.icon}
                   </span>
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate transition-transform duration-200 group-hover:translate-x-0.5">
+                    {item.label}
+                  </span>
                 </button>
               );
             })}

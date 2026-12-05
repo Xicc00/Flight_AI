@@ -206,7 +206,7 @@ export const DataHubPage: React.FC = () => {
                 return (
                   <div
                     key={c.id}
-                    className="rounded-xl border p-3.5 flex items-start gap-3 text-xs sm:text-sm"
+                    className="hover-lift-tile rounded-xl border p-3.5 flex items-start gap-3 text-xs sm:text-sm cursor-default"
                     style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}
                   >
                     <div className="shrink-0 flex flex-col items-center gap-1">

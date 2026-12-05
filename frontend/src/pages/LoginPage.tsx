@@ -15,7 +15,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
-import { SpotlightCard } from '../components/MotionPrimitives';
+import { CursorGlow, SpotlightCard } from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
 
 export const LoginPage: React.FC = () => {
@@ -106,12 +106,13 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="relative min-h-screen flex flex-col justify-between p-4 sm:p-8">
-      {/* Ambient Animated Aurora Mesh */}
+      {/* Ambient Animated Aurora Mesh + Cursor Halo */}
       <div className="aurora-bg">
         <div className="aurora-orb-1" />
         <div className="aurora-orb-2" />
         <div className="aurora-orb-3" />
       </div>
+      <CursorGlow />
 
       {/* Top Bar */}
       <motion.div
@@ -199,17 +200,17 @@ export const LoginPage: React.FC = () => {
 
             {/* Live Benchmark Telemetry Pills */}
             <div className="flex flex-wrap gap-2.5 pt-1">
-              <div className="glass-card rounded-xl px-3 py-2 flex items-center gap-2 text-xs">
+              <div className="glass-card hover-lift-tile rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs cursor-default">
                 <Activity className="w-4 h-4 text-cyan-400" />
                 <span className="font-num font-bold">49,162</span>
                 <span style={{ color: 'var(--muted)' }}>{zh ? '预置预订尝试' : 'Verified Attempts'}</span>
               </div>
-              <div className="glass-card rounded-xl px-3 py-2 flex items-center gap-2 text-xs">
+              <div className="glass-card hover-lift-tile rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs cursor-default">
                 <Cpu className="w-4 h-4 text-violet-400" />
                 <span className="font-num font-bold">0.7889</span>
                 <span style={{ color: 'var(--muted)' }}>Hold-out ROC-AUC</span>
               </div>
-              <div className="glass-card rounded-xl px-3 py-2 flex items-center gap-2 text-xs">
+              <div className="glass-card hover-lift-tile rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs cursor-default">
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
                 <span className="font-num font-bold">$118.5K/mo</span>
                 <span style={{ color: 'var(--muted)' }}>{zh ? '识别潜在 GBV' : 'GBV Opportunity'}</span>

@@ -335,7 +335,7 @@ export const WeeklyBriefPage: React.FC<{
 
   return (
     <div className="space-y-6">
-      {/* 5-Step Glowing Pipeline Strip */}
+      {/* 5-Step Interactive 3D Pipeline Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {pipeline.map((s: any, idx: number) => {
           const barGrad =
@@ -354,17 +354,35 @@ export const WeeklyBriefPage: React.FC<{
               : s.state === 'block'
               ? '#f43f5e'
               : '#f59e0b';
+          const stepNavMap: Record<number, 'check' | 'compare' | 'model' | 'week' | 'lab'> = {
+            1: 'check',
+            2: 'compare',
+            3: 'model',
+            4: 'week',
+            5: 'lab',
+          };
 
           return (
-            <SpotlightCard key={s.step} delay={idx * 0.04} className="p-3.5 overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-1" style={{ background: barGrad }} />
+            <SpotlightCard
+              key={s.step}
+              interactive
+              delay={idx * 0.04}
+              onClick={() => setActiveTab(stepNavMap[s.step] || 'week')}
+              className="group p-3.5 overflow-hidden"
+            >
+              <div className="absolute top-0 inset-x-0 h-1 transition-all duration-300 group-hover:h-1.5" style={{ background: barGrad }} />
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
-                <span>
+                <span className="group-hover:text-cyan-400 transition-colors">
                   {s.step} · {s.title}
                 </span>
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: dotColor, boxShadow: `0 0 10px ${dotColor}` }} />
+                <span
+                  className="h-2.5 w-2.5 rounded-full transition-transform duration-300 group-hover:scale-125"
+                  style={{ backgroundColor: dotColor, boxShadow: `0 0 12px ${dotColor}` }}
+                />
               </div>
-              <div className="font-display font-bold text-sm mt-1 truncate">{s.value}</div>
+              <div className="font-display font-bold text-sm mt-1 truncate group-hover:translate-x-0.5 transition-transform">
+                {s.value}
+              </div>
               <div className="text-xs truncate mt-0.5" style={{ color: 'var(--muted)' }}>
                 {s.detail}
               </div>
@@ -376,19 +394,19 @@ export const WeeklyBriefPage: React.FC<{
       {/* 4 Multi-Spectrum Animated KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {kpiCards.map((k, idx) => (
-          <SpotlightCard key={k.label} interactive delay={0.08 + idx * 0.05} className="p-4">
+          <SpotlightCard key={k.label} interactive delay={0.08 + idx * 0.05} className="group p-4 cursor-default">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
+              <span className="text-xs font-semibold group-hover:text-[var(--ink)] transition-colors" style={{ color: 'var(--muted)' }}>
                 {k.label}
               </span>
               <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-md"
-                style={{ background: k.grad, boxShadow: `0 6px 16px -3px ${k.color}70` }}
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-md transition-transform duration-300 group-hover:scale-115 group-hover:rotate-6"
+                style={{ background: k.grad, boxShadow: `0 6px 18px -2px ${k.color}85` }}
               >
                 {k.icon}
               </div>
             </div>
-            <div className="font-num text-2xl font-extrabold mt-2 tracking-tight">
+            <div className="font-num text-2xl font-extrabold mt-2 tracking-tight transition-transform duration-300 group-hover:translate-x-0.5">
               <AnimatedCounter value={k.num} formatter={k.fmt} />
             </div>
             <div className="text-[11px] mt-1 truncate" style={{ color: 'var(--muted)' }}>
@@ -588,11 +606,12 @@ export const WeeklyBriefPage: React.FC<{
                   return (
                     <div
                       key={c.key}
-                      className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition"
+                      onClick={() => !isSel && setSelectedPatternKey(c.key)}
+                      className={`hover-lift-tile flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${!isSel ? 'cursor-pointer' : ''}`}
                       style={{
                         borderColor: isSel ? 'var(--line-strong)' : 'var(--line)',
                         background: isSel
-                          ? 'linear-gradient(90deg, rgba(99, 102, 241, 0.16) 0%, rgba(6, 182, 212, 0.06) 100%)'
+                          ? 'linear-gradient(90deg, rgba(99, 102, 241, 0.18) 0%, rgba(6, 182, 212, 0.08) 100%)'
                           : 'var(--surface-2)',
                       }}
                     >
@@ -681,7 +700,7 @@ export const WeeklyBriefPage: React.FC<{
 
             {/* Highlighted Variant Change Box */}
             <div
-              className="rounded-2xl border p-4 space-y-1.5"
+              className="hover-lift-tile rounded-2xl border p-4 space-y-1.5"
               style={{
                 borderColor: 'var(--line-strong)',
                 background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.14) 0%, rgba(6, 182, 212, 0.08) 100%)',

@@ -109,16 +109,18 @@ export const CopilotPage: React.FC = () => {
       {/* Preset Question Chips */}
       <div className="flex flex-wrap gap-2">
         {chips.map((c) => (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.03, y: -2.5 }}
+            whileTap={{ scale: 0.97 }}
             key={c}
             type="button"
             disabled={busy}
             onClick={() => sendQuestion(c)}
-            className="rounded-xl border px-3.5 py-2 text-xs font-medium text-left transition hover:border-[var(--accent)] hover:-translate-y-0.5 cursor-pointer"
+            className="hover-lift-tile rounded-xl border px-3.5 py-2 text-xs font-medium text-left cursor-pointer"
             style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}
           >
             ✦ {c}
-          </button>
+          </motion.button>
         ))}
       </div>
 

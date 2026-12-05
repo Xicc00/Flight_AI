@@ -14,6 +14,8 @@ export const ModelStudioPage: React.FC = () => {
   const [minLeaf] = useState<number>(25);
   const [modelName, setModelName] = useState<string>('');
   const [training, setTraining] = useState<boolean>(false);
+  const [hoveredDecile, setHoveredDecile] = useState<number | null>(null);
+  const [hoveredDriver, setHoveredDriver] = useState<string | null>(null);
 
   const zh = lang === 'zh';
 
@@ -159,15 +161,34 @@ export const ModelStudioPage: React.FC = () => {
             </div>
           )}
 
-          {/* Animated Decile Column Chart */}
+          {/* Animated Decile Column Chart with Interactive Hover Tooltip */}
           {deciles.length > 0 && (
             <div className="pt-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider mb-4" style={{ color: 'var(--muted)' }}>
-                {zh ? '留出测试集：按预测分十分位分组的实际完单率（D1 最高）' : 'Held-Out Test: Actual Booking Rate by Score Tenth (D1 = Highest)'}
-              </h3>
-              <div className="relative h-48 pt-6 border-b flex items-end gap-2.5 px-2" style={{ borderColor: 'var(--line)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
+                  {zh ? '留出测试集：按预测分十分位分组的实际完单率（鼠标悬停查看跃升倍数）' : 'Held-Out Test: Booking Rate by Score Tenth (Hover bars for lift)'}
+                </h3>
+                {hoveredDecile !== null && deciles[hoveredDecile] != null && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.92 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="rounded-full border px-3 py-0.5 text-[11px] font-num font-bold text-cyan-400"
+                    style={{ borderColor: 'var(--line-strong)', backgroundColor: 'var(--accent-soft)' }}
+                  >
+                    Decile D{hoveredDecile + 1}: {fmtPct(deciles[hoveredDecile], 1)} (
+                    {(deciles[hoveredDecile] / Math.max(0.001, active?.test_base_rate || 0.15)).toFixed(2)}× vs avg)
+                  </motion.div>
+                )}
+              </div>
+              <div
+                className="relative h-48 pt-6 border-b flex items-end gap-2.5 px-2"
+                style={{ borderColor: 'var(--line)' }}
+                onMouseLeave={() => setHoveredDecile(null)}
+              >
                 {deciles.map((v, i) => {
                   const hPct = Math.max(3, (100 * v) / maxDec);
+                  const isHov = hoveredDecile === i;
+                  const isDim = hoveredDecile !== null && hoveredDecile !== i;
                   const barGrad =
                     i < 2
                       ? 'linear-gradient(180deg, #10b981 0%, #06b6d4 100%)'
@@ -175,15 +196,30 @@ export const ModelStudioPage: React.FC = () => {
                       ? 'linear-gradient(180deg, #6366f1 0%, #8b5cf6 100%)'
                       : 'linear-gradient(180deg, #64748b 0%, #334155 100%)';
                   return (
-                    <div key={i} className="flex-1 h-full flex items-end group">
+                    <div
+                      key={i}
+                      onMouseEnter={() => setHoveredDecile(i)}
+                      className="flex-1 h-full flex items-end cursor-pointer"
+                    >
                       <motion.div
-                        className="relative w-full rounded-t-lg shadow-md"
-                        style={{ background: barGrad }}
+                        className="relative w-full rounded-t-lg transition-opacity duration-200"
+                        style={{
+                          background: barGrad,
+                          opacity: isDim ? 0.45 : 1,
+                          boxShadow: isHov ? '0 0 22px rgba(34, 211, 238, 0.7)' : 'none',
+                        }}
                         initial={{ height: 0 }}
-                        animate={{ height: `${hPct.toFixed(1)}%` }}
-                        transition={{ duration: 0.7, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                        animate={{
+                          height: `${hPct.toFixed(1)}%`,
+                          scaleX: isHov ? 1.08 : 1,
+                        }}
+                        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                       >
-                        <span className="absolute -top-5 inset-x-0 text-center text-[11px] font-num font-bold">
+                        <span
+                          className={`absolute -top-5 inset-x-0 text-center text-[11px] font-num font-bold transition-transform ${
+                            isHov ? 'scale-125 text-cyan-300' : ''
+                          }`}
+                        >
                           {fmtPct(v, 0)}
                         </span>
                       </motion.div>
@@ -230,26 +266,38 @@ export const ModelStudioPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="space-y-2.5 pt-1">
-            {drivers.map((d, idx) => (
-              <div key={d.feature} className="grid grid-cols-12 items-center gap-2 text-xs">
-                <span className="col-span-5 truncate font-medium" title={d.label}>
-                  {d.label}
-                </span>
-                <div className="col-span-5 h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--paper)' }}>
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{
-                      background: 'linear-gradient(90deg, #6366f1 0%, #a855f7 55%, #06b6d4 100%)',
-                    }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(100, (100 * d.mean_abs_effect) / maxDrv).toFixed(1)}%` }}
-                    transition={{ duration: 0.65, delay: idx * 0.03 }}
-                  />
-                </div>
-                <span className="col-span-2 text-right font-num font-semibold">{d.mean_abs_effect.toFixed(3)}</span>
-              </div>
-            ))}
+          <div className="space-y-1.5 pt-1" onMouseLeave={() => setHoveredDriver(null)}>
+            {drivers.map((d, idx) => {
+              const isHov = hoveredDriver === d.feature;
+              return (
+                <motion.div
+                  key={d.feature}
+                  onMouseEnter={() => setHoveredDriver(d.feature)}
+                  animate={{ x: isHov ? 5 : 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="grid grid-cols-12 items-center gap-2 text-xs rounded-lg px-2 py-1 -mx-2 hover:bg-indigo-500/10 cursor-default"
+                >
+                  <span className={`col-span-5 truncate font-medium ${isHov ? 'text-cyan-400 font-bold' : ''}`} title={d.label}>
+                    {d.label}
+                  </span>
+                  <div className="col-span-5 h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--paper)' }}>
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{
+                        background: 'linear-gradient(90deg, #6366f1 0%, #a855f7 55%, #06b6d4 100%)',
+                        boxShadow: isHov ? '0 0 14px rgba(168, 85, 247, 0.8)' : 'none',
+                      }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, (100 * d.mean_abs_effect) / maxDrv).toFixed(1)}%` }}
+                      transition={{ duration: 0.65, delay: idx * 0.03 }}
+                    />
+                  </div>
+                  <span className={`col-span-2 text-right font-num font-semibold ${isHov ? 'text-cyan-300' : ''}`}>
+                    {d.mean_abs_effect.toFixed(3)}
+                  </span>
+                </motion.div>
+              );
+            })}
           </div>
         </SpotlightCard>
       </div>
