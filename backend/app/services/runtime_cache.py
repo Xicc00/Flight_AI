@@ -11,6 +11,18 @@ _DATASET_CACHE: dict[tuple[int, int, float], dict[str, Any]] = {}
 _SCORE_CACHE: dict[tuple[int, int, int], dict[str, Any]] = {}
 
 
+_LEGACY_SIMULATED_NAMES = {"ota_telemetry_enriched_6k.csv"}
+
+
+def is_simulated_snapshot(snap: DatasetSnapshot) -> bool:
+    """True for the code-generated demo dataset (its rates are set by the generator, not observed)."""
+    try:
+        mapping = json.loads(snap.column_mapping_json or "{}")
+    except Exception:
+        mapping = {}
+    return bool(mapping.get("_simulated")) or (snap.name or "") in _LEGACY_SIMULATED_NAMES
+
+
 def invalidate_dataset_cache(dataset_id: int) -> None:
     for k in list(_DATASET_CACHE.keys()):
         if k[0] == dataset_id:
@@ -51,6 +63,10 @@ def get_parsed_dataset(snap: DatasetSnapshot) -> dict[str, Any]:
         custom_mapping=clean_map if clean_map else None,
         use_value_normalizer=use_norm,
     )
+    simulated = is_simulated_snapshot(snap)
+    parsed["simulated"] = simulated
+    if simulated and parsed.get("cross_device_stats"):
+        parsed["cross_device_stats"]["simulated"] = True
     if len(_DATASET_CACHE) > 12:
         _DATASET_CACHE.pop(next(iter(_DATASET_CACHE)))
     _DATASET_CACHE[key] = parsed

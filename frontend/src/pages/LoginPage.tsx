@@ -203,7 +203,7 @@ export const LoginPage: React.FC = () => {
               <div className="glass-card hover-lift-tile rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs cursor-default">
                 <Activity className="w-4 h-4 text-cyan-400" />
                 <span className="font-num font-bold">49,162</span>
-                <span style={{ color: 'var(--muted)' }}>{zh ? '预置预订尝试' : 'Verified Attempts'}</span>
+                <span style={{ color: 'var(--muted)' }}>{zh ? '可用预订尝试（英航样本）' : 'Usable attempts (BA sample)'}</span>
               </div>
               <div className="glass-card hover-lift-tile rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs cursor-default">
                 <Cpu className="w-4 h-4 text-violet-400" />
@@ -213,7 +213,7 @@ export const LoginPage: React.FC = () => {
               <div className="glass-card hover-lift-tile rounded-xl px-3.5 py-2 flex items-center gap-2 text-xs cursor-default">
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
                 <span className="font-num font-bold">$118.5K/mo</span>
-                <span style={{ color: 'var(--muted)' }}>{zh ? '识别潜在 GBV' : 'GBV Opportunity'}</span>
+                <span style={{ color: 'var(--muted)' }}>{zh ? '估算 GBV（假设每单 $420）' : 'Est. GBV (assumes $420/booking)'}</span>
               </div>
             </div>
           </motion.div>

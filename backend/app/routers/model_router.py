@@ -6,12 +6,12 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from ..auth import WorkspaceContext, get_workspace_context, log_audit
-from ..config import MODELS_DIR
+from ..auth import WorkspaceContext, get_workspace_context, log_audit, require_admin
+from ..config import MODELS_DIR, settings
 from ..database import get_db
 from ..models import DatasetSnapshot, TrainedModel
 from ..schemas import TrainModelRequest
-from ..services.ml_engine import THESIS_BASELINE, load_forest_json, train_random_forest_on_records
+from ..services.ml_engine import THESIS_BASELINE, load_forest_json, train_random_forest_on_records, validate_forest_payload
 from ..services.runtime_cache import get_parsed_dataset, get_scored_dataset
 
 router = APIRouter(prefix="/api/models", tags=["models"])
@@ -86,6 +86,7 @@ def train_new_agency_model(
     ctx: WorkspaceContext = Depends(get_workspace_context),
     db: Session = Depends(get_db),
 ):
+    require_admin(ctx, "train a new model")
     ws = ctx.workspace
     ds_id = req.dataset_id or ws.active_dataset_id
     if not ds_id:
@@ -164,14 +165,20 @@ async def upload_forest_model(
     ctx: WorkspaceContext = Depends(get_workspace_context),
     db: Session = Depends(get_db),
 ):
-    raw = await file.read()
+    require_admin(ctx, "upload a model")
+    raw = await file.read(settings.MAX_UPLOAD_MB * 1024 * 1024 + 1)
+    if len(raw) > settings.MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(status_code=413, detail=f"Model file is larger than {settings.MAX_UPLOAD_MB} MB.")
     try:
         payload = json.loads(raw.decode("utf-8"))
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid JSON model file.")
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="forest.json must be a JSON object.")
 
-    if not isinstance(payload.get("trees"), list) or not isinstance(payload.get("features"), list):
-        raise HTTPException(status_code=400, detail="forest.json must contain 'features' and 'trees' arrays.")
+    problem = validate_forest_payload(payload)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
 
     ws = ctx.workspace
     out_file = MODELS_DIR / f"ws_{ws.id}_{int(time.time() * 1000)}_uploaded_forest.json"
@@ -223,6 +230,7 @@ def activate_model(
     ctx: WorkspaceContext = Depends(get_workspace_context),
     db: Session = Depends(get_db),
 ):
+    require_admin(ctx, "change the active model")
     tm = db.query(TrainedModel).filter(TrainedModel.id == model_id, TrainedModel.workspace_id == ctx.workspace.id).first()
     if not tm:
         raise HTTPException(status_code=404, detail="Model not found.")

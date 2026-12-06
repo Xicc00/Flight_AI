@@ -43,6 +43,7 @@ export const WeeklyBriefPage: React.FC<{
   const [loggedExpCode, setLoggedExpCode] = useState<string | null>(null);
 
   const zh = lang === 'zh';
+  const canApprove = workspace?.role === 'approver' || workspace?.role === 'admin';
 
   useEffect(() => {
     if (user && workspace && (workspace.role === 'approver' || workspace.role === 'admin')) {
@@ -104,9 +105,13 @@ export const WeeklyBriefPage: React.FC<{
           ? zh
             ? `AI Agent (${res.provider}) 已完成调研与方案起草`
             : `Live AI Agent (${res.provider}) drafted this week's brief`
+          : res.llm_error
+          ? zh
+            ? '大模型调用失败，已改用规则生成草案（未使用 AI）'
+            : 'LLM call failed — showing a rule-based draft (no AI used)'
           : zh
-          ? '统计工具链 Agent 已完成多步推理与方案起草'
-          : 'Statistical Tool-Calling Agent drafted this week’s brief'
+          ? '未配置大模型 API key：已用规则生成草案（未使用 AI）'
+          : 'No LLM API key set — rule-based draft (no AI used)'
       );
     } catch (e: any) {
       setAgentTrace((prev) => `${prev}\n✖ Stopped: ${e.message}`);
@@ -232,11 +237,18 @@ export const WeeklyBriefPage: React.FC<{
   const pipeline = (overview.pipeline || []).map((p: any) => {
     const base = zh ? { ...p, title: stepTitleZh[p.step] || p.title } : p;
     if (p.step === 4 && aiBrief) {
+      const live = aiBrief.source === 'ai';
       return {
         ...base,
-        value: zh ? 'AI Agent 已起草' : 'Drafted by AI agent',
+        value: live
+          ? zh
+            ? 'AI Agent 已起草'
+            : 'Drafted by AI agent'
+          : zh
+          ? '规则草案（未使用 AI）'
+          : 'Rule-based draft (no AI)',
         detail: zh ? '数字经代码复算校验' : 'Numbers verified by code',
-        state: 'ai',
+        state: live ? 'ai' : base.state,
       };
     }
     if (p.step === 5 && loggedExpCode) {
@@ -326,9 +338,13 @@ export const WeeklyBriefPage: React.FC<{
       num: seg?.monthly_gbv_at_stake || 0,
       fmt: (v: number) => fmtCurrency(v, currency),
       sub: seg
-        ? zh
-          ? `毛利敞口约 ${fmtCurrency(seg.monthly_margin_at_stake, currency)}/月`
-          : `~${fmtCurrency(seg.monthly_margin_at_stake, currency)}/mo net margin`
+        ? seg.aov_source === 'assumption'
+          ? zh
+            ? `估算：假设每单 ${fmtCurrency(seg.effective_aov, currency)}`
+            : `Estimate: assumes ${fmtCurrency(seg.effective_aov, currency)}/booking`
+          : zh
+          ? `毛利约 ${fmtCurrency(seg.monthly_margin_at_stake, currency)}/月`
+          : `~${fmtCurrency(seg.monthly_margin_at_stake, currency)}/mo gross margin`
         : '—',
     },
   ];
@@ -495,6 +511,15 @@ export const WeeklyBriefPage: React.FC<{
                 <dd className="font-num font-bold text-sm mt-0.5 text-amber-400">
                   {fmtCurrency(seg.monthly_gbv_at_stake, currency)}/mo
                 </dd>
+                <dd className="text-[11px] mt-0.5" style={{ color: 'var(--muted)' }}>
+                  {seg.aov_source === 'assumption'
+                    ? zh
+                      ? `假设每单 ${fmtCurrency(seg.effective_aov, currency)}（可在设置中修改），且差距完全消除`
+                      : `Assumes ${fmtCurrency(seg.effective_aov, currency)} per booking (edit in Settings) and that the gap closes fully`
+                    : zh
+                    ? '假设差距完全消除'
+                    : 'Assumes the gap closes fully'}
+                </dd>
               </div>
             </dl>
 
@@ -551,6 +576,10 @@ export const WeeklyBriefPage: React.FC<{
                   {zh
                     ? `基于 visitor_id 跨端追踪：${fmtInt(crossDevice.tracked_mobile_visitors)} 名移动端访客中有 ${fmtInt(crossDevice.switched_to_web_bookings)} 人 (${fmtPct(crossDevice.cross_device_switch_rate)}) 随后在桌面端完成购票。`
                     : `${fmtInt(crossDevice.switched_to_web_bookings)} of ${fmtInt(crossDevice.tracked_mobile_visitors)} mobile visitors (${fmtPct(crossDevice.cross_device_switch_rate)}) later completed checkout on desktop.`}
+                  {crossDevice.simulated &&
+                    (zh
+                      ? '（模拟数据：这个比例是生成代码设定的，不是真实发现）'
+                      : ' (SIMULATED data: this share is set by the data generator, not a real finding.)')}
                 </p>
               </div>
             )}
@@ -937,44 +966,59 @@ export const WeeklyBriefPage: React.FC<{
                 </div>
               ) : (
                 <div className="space-y-3 rounded-xl border p-4" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}>
-                  <label className="text-xs flex flex-col gap-1.5">
-                    <span className="font-semibold" style={{ color: 'var(--muted)' }}>{t('approverLabel')}</span>
-                    <input
-                      type="text"
-                      placeholder={zh ? '输入负责人姓名与职务，如 Sarah Jenkins (Head of E-Commerce)' : 'Name and role, e.g. Sarah Jenkins (Head of E-Commerce)'}
-                      value={approverName}
-                      onChange={(e) => setApproverName(e.target.value)}
-                      className="rounded-xl border px-3.5 py-2 text-xs"
-                      style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)' }}
-                    />
-                  </label>
+                  {canApprove ? (
+                    <>
+                      <label className="text-xs flex flex-col gap-1.5">
+                        <span className="font-semibold" style={{ color: 'var(--muted)' }}>{t('approverLabel')}</span>
+                        <input
+                          type="text"
+                          readOnly
+                          value={approverName}
+                          aria-describedby="approver-hint"
+                          className="rounded-xl border px-3.5 py-2 text-xs"
+                          style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)' }}
+                        />
+                        <span id="approver-hint" style={{ color: 'var(--muted)' }}>
+                          {zh ? '审批记录使用当前登录账号，不能填写他人姓名。' : 'The approval is recorded under the signed-in account; it cannot be signed in someone else’s name.'}
+                        </span>
+                      </label>
 
-                  <label className="flex items-start gap-2.5 text-xs cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={approveChecked}
-                      onChange={(e) => setApproveChecked(e.target.checked)}
-                      className="mt-0.5 accent-indigo-500"
-                    />
-                    <span>{activeBrief.manager_question}</span>
-                  </label>
+                      <label className="flex items-start gap-2.5 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={approveChecked}
+                          onChange={(e) => setApproveChecked(e.target.checked)}
+                          className="mt-0.5 accent-indigo-500"
+                        />
+                        <span>{activeBrief.manager_question}</span>
+                      </label>
+                    </>
+                  ) : (
+                    <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                      {zh
+                        ? '你的角色是分析师：可以提交审批，但只有电商负责人或管理员能批准实验。'
+                        : 'You are signed in as an Analyst: you can submit this brief, but only the E-Commerce Lead or an Admin can approve it.'}
+                    </p>
+                  )}
 
                   <div className="flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      disabled={approveBusy || !approveChecked || approverName.trim().length < 2}
-                      onClick={() => handleCreateExperiment(true)}
-                      className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer text-white transition hover:brightness-110 disabled:opacity-40"
-                      style={{
-                        background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                        boxShadow: '0 6px 18px -4px rgba(16, 185, 129, 0.5)',
-                      }}
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      {t('approveAndLog')}
-                    </button>
+                    {canApprove && (
+                      <button
+                        type="button"
+                        disabled={approveBusy || !approveChecked || approverName.trim().length < 2}
+                        onClick={() => handleCreateExperiment(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer text-white transition hover:brightness-110 disabled:opacity-40"
+                        style={{
+                          background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                          boxShadow: '0 6px 18px -4px rgba(16, 185, 129, 0.5)',
+                        }}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {t('approveAndLog')}
+                      </button>
+                    )}
 
-                    {workspace?.role === 'analyst' && (
+                    {!canApprove && (
                       <button
                         type="button"
                         disabled={approveBusy}

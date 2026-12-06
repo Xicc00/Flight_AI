@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { CheckCircle2 } from 'lucide-react';
 import { CsvUploadModal } from './components/CsvUploadModal';
 import { Layout } from './components/Layout';
@@ -92,9 +92,11 @@ const AppShell: React.FC = () => {
 
 export function App() {
   return (
-    <AppProvider>
-      <AppShell />
-    </AppProvider>
+    <MotionConfig reducedMotion="user">
+      <AppProvider>
+        <AppShell />
+      </AppProvider>
+    </MotionConfig>
   );
 }
 

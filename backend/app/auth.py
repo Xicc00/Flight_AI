@@ -1,7 +1,10 @@
+import base64
+import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 import bcrypt
 import jwt
+from cryptography.fernet import Fernet, InvalidToken
 from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -107,6 +110,52 @@ def log_audit(
         detail=detail,
     )
     db.add(entry)
+
+
+def require_admin(ctx: WorkspaceContext, action: str = "do this") -> None:
+    if not ctx.is_admin:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Only a workspace Admin can {action}. Your role: {ctx.role}.",
+        )
+
+
+def require_approver(ctx: WorkspaceContext, action: str = "do this") -> None:
+    if not ctx.can_approve:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Only the E-Commerce Lead (approver) or an Admin can {action}. Your role: {ctx.role}.",
+        )
+
+
+# --- Secrets at rest -------------------------------------------------------------------
+# Workspace LLM API keys are stored encrypted (Fernet). The encryption key is derived from
+# the server's JWT secret, so a copied database file alone does not reveal the keys.
+_ENC_PREFIX = "enc:v1:"
+
+
+def _fernet() -> Fernet:
+    digest = hashlib.sha256(("flightpulse-secrets:" + settings.JWT_SECRET_KEY).encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def encrypt_secret(plain: Optional[str]) -> Optional[str]:
+    if not plain:
+        return None
+    return _ENC_PREFIX + _fernet().encrypt(plain.encode("utf-8")).decode("ascii")
+
+
+def decrypt_secret(stored: Optional[str]) -> Optional[str]:
+    """Returns the plain secret. Values saved before encryption was added are returned as-is.
+    If the server secret changed and the value can no longer be decrypted, returns None."""
+    if not stored:
+        return None
+    if not stored.startswith(_ENC_PREFIX):
+        return stored
+    try:
+        return _fernet().decrypt(stored[len(_ENC_PREFIX):].encode("ascii")).decode("utf-8")
+    except (InvalidToken, ValueError):
+        return None
 
 
 def mask_secret(secret: Optional[str]) -> Optional[str]:

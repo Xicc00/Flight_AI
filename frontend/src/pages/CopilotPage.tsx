@@ -101,8 +101,8 @@ export const CopilotPage: React.FC = () => {
           {workspace?.llm.live_llm_ready
             ? `Live LLM: ${workspace.llm.effective_provider} (${workspace.llm.effective_model})`
             : zh
-            ? '内置确定性统计工具链引擎已就绪'
-            : 'Built-in Statistical Tool Agent Active'}
+            ? '未配置大模型 key：回答由内置规则生成（未使用 AI）'
+            : 'No LLM key: answers come from built-in rules (no AI used)'}
         </span>
       </div>
 
@@ -175,6 +175,11 @@ export const CopilotPage: React.FC = () => {
                       {tl}
                     </span>
                   ))}
+                </div>
+              )}
+              {m.role === 'assistant' && m.mode && m.mode !== 'live_llm' && (
+                <div className="text-[11px] font-semibold" style={{ color: 'var(--warn)' }}>
+                  {zh ? '规则模板回答（未使用 AI 大模型）' : 'Rule-based answer (no AI model used)'}
                 </div>
               )}
               <div className="whitespace-pre-wrap leading-relaxed">{m.content}</div>

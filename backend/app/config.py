@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 
 
@@ -31,15 +32,64 @@ def _load_dotenv_if_present() -> None:
 
 _load_dotenv_if_present()
 
+# Placeholder secrets that were shipped in earlier versions of this repo. They are public,
+# so they are treated exactly like "no secret set".
+_KNOWN_WEAK_SECRETS = {
+    "flightpulse-dev-secret-key-change-in-production-2026",
+    "change-me-in-production-min-32-chars",
+    "change-this-to-a-long-random-secret-in-production-min-32-chars",
+}
+
+
+def _resolve_jwt_secret() -> str:
+    """Use JWT_SECRET_KEY if it is a real secret; otherwise create a random one and keep it in storage.
+
+    A token signed with a public placeholder secret could be forged by anyone, so the
+    placeholders above are never used. The generated secret is stored in STORAGE_DIR so
+    sessions survive a restart (the Docker volume / Render disk keeps it).
+    """
+    env_val = os.getenv("JWT_SECRET_KEY", "").strip()
+    if env_val and env_val not in _KNOWN_WEAK_SECRETS and len(env_val) >= 32:
+        return env_val
+    secret_file = STORAGE_DIR / ".jwt_secret"
+    try:
+        if secret_file.exists():
+            stored = secret_file.read_text(encoding="utf-8").strip()
+            if len(stored) >= 32:
+                return stored
+        generated = secrets.token_urlsafe(48)
+        secret_file.write_text(generated, encoding="utf-8")
+        try:
+            secret_file.chmod(0o600)
+        except OSError:
+            pass
+        return generated
+    except OSError:
+        # Read-only storage: fall back to a per-process secret (users log in again after a restart).
+        return secrets.token_urlsafe(48)
+
+
+def _env_flag(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
 
 class Settings:
     APP_NAME: str = "FlightPulse AI — Flight Booking Conversion Assistant"
-    APP_VERSION: str = "2.0.0"
+    APP_VERSION: str = "2.1.0"
     APP_ENV: str = os.getenv("APP_ENV", "production")
-    JWT_SECRET_KEY: str = os.getenv(
-        "JWT_SECRET_KEY", "flightpulse-dev-secret-key-change-in-production-2026"
-    )
+    JWT_SECRET_KEY: str = _resolve_jwt_secret()
     JWT_ALGORITHM: str = "HS256"
+
+    # One-click demo accounts (no password). Handy for a classroom demo, but anyone who can
+    # reach the server can then act as the demo admin. Set DEMO_LOGIN_ENABLED=false on a
+    # public deployment.
+    DEMO_LOGIN_ENABLED: bool = _env_flag("DEMO_LOGIN_ENABLED", True)
+
+    # Largest accepted upload (CSV export or forest.json), in megabytes.
+    MAX_UPLOAD_MB: int = int(os.getenv("MAX_UPLOAD_MB", "50"))
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "10080"))
 
     DATABASE_URL: str = os.getenv(

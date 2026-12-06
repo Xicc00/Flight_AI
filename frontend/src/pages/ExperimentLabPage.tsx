@@ -38,6 +38,7 @@ export const ExperimentLabPage: React.FC = () => {
   const zh = lang === 'zh';
   const currency = workspace?.currency || 'USD';
   const canApprove = workspace?.role === 'approver' || workspace?.role === 'admin';
+  const isAdmin = workspace?.role === 'admin';
 
   const loadExperiments = useCallback(async () => {
     try {
@@ -225,6 +226,7 @@ export const ExperimentLabPage: React.FC = () => {
             </h2>
           </div>
 
+          {isAdmin && (
           <button
             type="button"
             onClick={handleReset}
@@ -237,6 +239,7 @@ export const ExperimentLabPage: React.FC = () => {
             <RotateCcw className="w-3.5 h-3.5" />
             {resetArmed ? (zh ? '再次点击确认重置' : 'Click again to confirm reset') : zh ? '重置演示记录' : 'Reset log'}
           </button>
+          )}
         </div>
 
         <div className="overflow-x-auto">
@@ -301,6 +304,8 @@ export const ExperimentLabPage: React.FC = () => {
                       <select
                         aria-label={`Status of ${t.exp_code}`}
                         value={t.status}
+                        disabled={!canApprove}
+                        title={canApprove ? undefined : zh ? '只有负责人或管理员可以修改状态' : 'Only the E-Commerce Lead or an Admin can change the status'}
                         onChange={(e) => handleStatusChange(t.id, e.target.value)}
                         className="rounded-xl border px-3 py-1.5 text-xs font-bold cursor-pointer"
                         style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)' }}
@@ -449,6 +454,7 @@ export const ExperimentLabPage: React.FC = () => {
                         </label>
                         <button
                           type="submit"
+                          disabled={!canApprove}
                           className="rounded-lg border py-1 px-2 text-xs font-bold cursor-pointer hover:border-[var(--accent)]"
                           style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}
                         >

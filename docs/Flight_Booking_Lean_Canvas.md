@@ -40,7 +40,7 @@ Among mobile travelers who select extra baggage, test showing the baggage fee ea
 ## 4. Solution
 
 1. Check each export for missing fields or outcomes. Flag small groups before comparing them.
-2. Dify calls Python to compare groups, rank attempts with a random forest and explain scores with SHAP.
+2. A Python service (FastAPI, scikit-learn) compares groups, ranks attempts with a random forest and explains scores with SHAP-style attribution; an LLM agent calls these tools to choose the pattern.
 3. Draft one test with a control group and a success metric. The agency manager approves any checkout change.
 
 ## 5. Unfair advantage

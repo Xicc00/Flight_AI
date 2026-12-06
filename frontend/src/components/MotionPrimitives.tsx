@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 
 /**
  * Global ambient cursor-following aurora halo that glides smoothly with spring physics.
  */
 export const CursorGlow: React.FC = () => {
+  const reduceMotion = useReducedMotion();
   const mouseX = useMotionValue(-600);
   const mouseY = useMotionValue(-600);
   const smoothX = useSpring(mouseX, { stiffness: 260, damping: 28, mass: 0.5 });
@@ -15,9 +16,13 @@ export const CursorGlow: React.FC = () => {
       mouseX.set(e.clientX - 240);
       mouseY.set(e.clientY - 240);
     };
+    if (reduceMotion) return;
     window.addEventListener('mousemove', onMove, { passive: true });
     return () => window.removeEventListener('mousemove', onMove);
-  }, [mouseX, mouseY]);
+  }, [mouseX, mouseY, reduceMotion]);
+
+  // Respect the system "reduce motion" setting: no cursor-following glow.
+  if (reduceMotion) return null;
 
   return (
     <motion.div
@@ -48,13 +53,14 @@ export const SpotlightCard: React.FC<{
   onClick?: () => void;
 }> = ({ children, className = '', interactive = false, delay = 0, style, onClick }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
   const pctX = useMotionValue(0.5);
   const pctY = useMotionValue(0.5);
 
   const springX = useSpring(pctX, { stiffness: 300, damping: 24 });
   const springY = useSpring(pctY, { stiffness: 300, damping: 24 });
 
-  const maxDeg = interactive ? 6.5 : 1.4;
+  const maxDeg = reduceMotion ? 0 : interactive ? 6.5 : 1.4;
   const rotateX = useTransform(springY, [0, 1], [maxDeg, -maxDeg]);
   const rotateY = useTransform(springX, [0, 1], [-maxDeg, maxDeg]);
 
@@ -83,7 +89,9 @@ export const SpotlightCard: React.FC<{
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={
-        interactive
+        reduceMotion
+          ? undefined
+          : interactive
           ? { y: -5, scale: 1.018, transition: { type: 'spring', stiffness: 380, damping: 22 } }
           : { y: -2, transition: { duration: 0.22 } }
       }

@@ -1,139 +1,132 @@
-# FlightPulse AI — Flight Booking Conversion Assistant (v2.0 Production)
+# FlightPulse AI — Flight Booking Conversion Assistant
 
-An enterprise-grade **OTA Flight Checkout Conversion Intelligence & A/B Experimentation Platform** (comparable to **Optimizely Opal**, **VWO Copilot**, **Eppo**, and **Amplitude Experiment**, purpose-built for Online Travel Agencies).
+A course prototype (MVP) of an AI agent for online travel agencies (OTAs). It answers one question each week: **"Which checkout change should we test next?"** It reads a booking export, finds one booking pattern that the data supports, and drafts one A/B experiment that a manager must approve.
 
-一个面向在线旅行社（OTA）的**可部署生产级 AI 结账转化诊断与 A/B 实验全生命周期平台**。它彻底重构了早期静态演示原型，提供多租户工作空间、角色权限审批（RBAC）、异构 CSV 智能字段映射、在线 `scikit-learn` 随机森林重训与类 SHAP 归因、多模型统一 AI Agent 网关以及完整的容器化云端部署能力。
+课程原型（MVP）：给在线旅行社用的 AI agent。每周读取订票数据，找出一个有数据支持的问题，起草一个 A/B 实验，由经理审批后才执行。
 
----
-
-## 1. Why This Is a Deployable SaaS Product (vs. the Initial Prototype)
-
-| Capability / 能力维度 | Initial Prototype (早期演示版) | FlightPulse AI v2.0 (完整生产版) |
-| :--- | :--- | :--- |
-| **Backend & Persistence / 后端与存储** | None (`localStorage` in browser only) | **FastAPI + SQLAlchemy ORM** (`SQLite` out-of-the-box, seamless `PostgreSQL` via `DATABASE_URL`) |
-| **AI Agent Runtime / AI 运行时** | Locked to private `window.claude.use('sample')` | **Unified Multi-LLM Gateway** (`Gemini`, `OpenAI`, `Anthropic Claude`, `DeepSeek`, `OpenAI-Compatible`) + **Zero-Key Statistical Tool-Calling Fallback** |
-| **Auth & Governance / 权限与审计** | No login, single anonymous view | **JWT Auth + Multi-Tenant Workspaces + RBAC** (`Analyst` / `Approver` / `Admin`) + Immutable **Audit Log** + 1-Click Demo Role Switcher |
-| **Data Ingestion / 数据接入** | Hardcoded 14 exact BA column names | **Smart CSV Schema Mapper** (auto-maps GA4/BigQuery/Amadeus aliases) + Optional **`attempt_timestamp`**, **`visitor_id` (Cross-Device Attribution)**, & **`booking_value` (Revenue at Stake)** + Multi-Snapshot Delta Comparison |
-| **ML Model Studio / 模型工作台** | Static offline `forest.json` only | **Online `scikit-learn` Retraining** per agency dataset (Formula 4-4 smoothed target encoding), Model Version Registry, Hold-out ROC-AUC & Decile Lift, Vectorized TreeSHAP |
-| **Experiment Engine / 实验平台** | Basic table row | **Traffic Overlap Conflict Detection**, **ICE Priority Scoring**, **SRM (Sample Ratio Mismatch) Chi-Square Guard**, **Power Curve**, **Markdown / Feature-Flag JSON / Deterministic JS Bucketing SDK Export**, Print/PDF |
-| **Localization / 多语言** | English static text | **1-Click English / 简体中文 Switch** + Light/Dark Theme |
-| **Deployment / 部署架构** | Manual file serving | **Single-Container Multi-Stage `Dockerfile`**, `docker-compose.yml` (+ Postgres profile), `render.yaml`, `railway.json`, `/api/health` |
+Built from the Lean Canvas in [`docs/Flight_Booking_Lean_Canvas.md`](./docs/Flight_Booking_Lean_Canvas.md) and the build spec in [`docs/Flight_Booking_Agent_Build_Spec.md`](./docs/Flight_Booking_Agent_Build_Spec.md).
 
 ---
 
-## 2. Anti-Hallucination 4-Layer Architecture（四层防幻觉混合架构）
+## 1. What it does（功能）
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ 1. DETERMINISTIC STATISTICAL ENGINE (Python)                                │
-│    C1–C9 Data Gate · Wilson 95% CI · Two-Prop Z-Test · Direct Country       │
-│    Standardization · Cross-Device Linkage · Power/MDE · Chi-Square SRM      │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ 2. PREDICTIVE & EXPLAINABLE ML STUDIO (scikit-learn + Vectorized TreeSHAP)  │
-│    Per-Agency Online Random Forest Retraining · Smoothed Target Encoding    │
-│    (Thesis Formula 4-4) · Hold-Out ROC-AUC & Deciles · Segment Attribution  │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ 3. UNIFIED MULTI-LLM TOOL-CALLING AGENT GATEWAY                             │
-│    8 Read-Only Tools (list_patterns, segment_stats, compare_dimension,      │
-│    model_drivers, sample_size, past_tests, check_conflicts, list_values)    │
-│    → Code ALWAYS recomputes sample size, duration & revenue post-generation │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ 4. HUMAN-IN-THE-LOOP RBAC GOVERNANCE & EXPERIMENT LIFECYCLE                 │
-│    Analyst Drafts → E-Commerce Lead Approves → Traffic Conflict & SRM Check │
-│    → Institutional Experiment Memory (`past_tests` moat)                    │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+| Step | What happens | Who does it |
+| --- | --- | --- |
+| 1. Data check | Required columns, outcomes, value ranges, duplicates, small groups (checks C1–C9) | Code |
+| 2. Group comparison | Booking rate per group, Wilson 95% range, two-proportion z-test, same-country check | Code |
+| 3. Model check | Random forest scores each attempt; tree path attribution (a fast approximation of SHAP) explains the scores | Code (scikit-learn) |
+| 4. Experiment draft | An LLM agent calls read-only tools (`list_patterns`, `segment_stats`, `compare_dimension`, `model_drivers`, `sample_size`, `past_tests`, `check_conflicts`, `list_values`) and writes the brief. Code then recomputes sample size, duration and revenue estimates. | LLM + code |
+| 5. Approval | Only a signed-in E-Commerce Lead (approver) or Admin can approve. Approved tests go to the experiment log, which the agent reads next week. | Human |
+
+Other features: CSV column mapping for exports with different column names, optional `attempt_timestamp` / `visitor_id` / `booking_value` columns, model retraining per workspace, SRM (sample ratio mismatch) check on results, English / 简体中文 interface.
 
 ---
 
-## 3. Quick Start（快速启动指南）
+## 2. Read this before a demo（演示前必读）
 
-### Option A — Docker Compose (Recommended for Production / VPS)
+**The AI agent needs an LLM API key.** Without one, step 4 and the chat use built-in rules instead, and the UI labels them "Rule-based draft · no AI (LLM) used". Add a key on the **Workspace & AI** settings page (Admin) or in `.env` (`GEMINI_API_KEY=...`). If a key is set but the call fails, the trace shows the error and the draft is labelled rule-based.
+（没有配置 API key 时，第 4 步和问答由规则生成，页面会明确标注"未使用 AI"。演示前请先配置 Gemini key。）
+
+**Simulated dataset.** The upload dialog offers "Simulated demo data (6,000 rows)". It is generated by code in `backend/app/routers/dataset_router.py`; its rates (desktop vs mobile, mobile-to-desktop switching, order values) are set by the generator. Use it only to show how column mapping, cross-device stats and revenue maths work, never as evidence.
+（"模拟演示数据"是代码生成的，其中的比例是写死的，只能用来演示功能，不能当作发现。）
+
+**Revenue figures are estimates.** The British Airways sample has no prices, so "GBV at stake" uses the workspace's assumed average booking value (default USD 420, editable in Settings) and assumes the gap closes fully. The UI says so next to each figure.
+（金额是估算：英航数据没有价格，默认每单 420 美元，并假设差距完全消除。）
+
+**A gap is a correlation.** The experiment exists to test whether the change causes more bookings.
+
+---
+
+## 3. Quick start（启动）
+
+### Docker Compose
 
 ```bash
 cp .env.example .env
-# Optional: set GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY / DEEPSEEK_API_KEY in .env
-# (Or configure API keys anytime inside the web UI under "6 · Workspace & AI"!)
-
+# Optional: GEMINI_API_KEY=... (or add a key later in Settings as Admin)
 docker compose up --build -d
 ```
 
-Open **`http://localhost:8000`**.
-- Health check: `http://localhost:8000/api/health`
-- Interactive OpenAPI / Swagger docs: `http://localhost:8000/docs`
-- Optional PostgreSQL 16 mode: `docker compose --profile postgres up --build -d` (with `DATABASE_URL=postgresql+psycopg2://flightpulse:flightpulse_secret@postgres:5432/flightpulse`).
+Open `http://localhost:8000` · health check `/api/health` · API docs `/docs`.
+Optional PostgreSQL: `docker compose --profile postgres up --build -d` with `DATABASE_URL=postgresql+psycopg2://flightpulse:flightpulse_secret@postgres:5432/flightpulse`.
 
-### Option B — Local One-Command Run (Windows / macOS / Linux)
+### Local
 
-**Windows PowerShell:**
 ```powershell
-# Production single-port mode (serves built React SPA + FastAPI on http://localhost:8000):
-.\start.ps1
-
-# Hot-reload development mode (Backend :8000 + Vite :5173):
-.\start.ps1 -Dev
+.\start.ps1        # Windows: builds the SPA, serves everything on :8000
+.\start.ps1 -Dev   # Backend :8000 + Vite :5173 with hot reload
 ```
 
-**Linux / macOS:**
 ```bash
-chmod +x start.sh
-./start.sh
+chmod +x start.sh && ./start.sh   # Linux / macOS
 ```
 
-### Option C — 1-Click Cloud PaaS Deployment (Render / Railway / Fly.io / Cloud Run)
+### Cloud (Render / Railway)
 
-Because the root `Dockerfile` compiles the React SPA and bundles it directly into the FastAPI image:
-- **Render**: Connect repository → Render automatically detects [`render.yaml`](./render.yaml) with persistent disk `/app/backend/storage` and `/api/health`.
-- **Railway**: Connect repository → Railway automatically detects [`railway.json`](./railway.json) and deploys the single container.
+The root `Dockerfile` builds the React app and the FastAPI server into one image. Render reads [`render.yaml`](./render.yaml) (persistent disk at `/app/backend/storage`); Railway reads [`railway.json`](./railway.json). See the security notes below before making a deployment public.
 
 ---
 
-## 4. Demo Accounts & RBAC Roles（内置演示账号与角色）
+## 4. Demo accounts and roles（演示账号与角色）
 
-On first startup, the database automatically seeds the **SkyPath Airlines & OTA** workspace with the 50,000-row British Airways dataset, the pre-trained Random Forest (`AUC 0.7889`), and historical experiment `EXP-001`.
+On first start the app creates the **SkyPath Airlines & OTA** workspace with the 50,000-row British Airways sample, the pre-trained random forest and the example experiment `EXP-001` (an example entry, not a real result).
 
-You can click any of the **1-Click Demo Role Cards** on the login page (or use the sidebar **Demo Role Switcher** anytime), or sign in with password `demo1234`:
+Click a role card on the login page, or sign in with password `demo1234`:
 
-| Role | Email | Capabilities |
-| :--- | :--- | :--- |
-| **Analyst** (`Growth PM`) | `growth@skypath-ota.com` | Upload/map CSVs, explore segments, run AI planning agent, submit briefs to approval queue |
-| **Approver** (`E-Commerce Lead`) | `lead@skypath-ota.com` | All Analyst capabilities + **Approve / Reject** queued experiments, manage rollout status, log verified results |
-| **Admin** (`Platform Admin`) | `admin@skypath-ota.com` | All capabilities + Retrain ML models, configure Multi-LLM API keys, manage workspace economics & audit trail |
+| Role | Email | Can do |
+| --- | --- | --- |
+| Analyst (Growth PM) | `growth@skypath-ota.com` | Upload/map CSVs, explore groups, run the agent, **submit** briefs for approval |
+| Approver (E-Commerce Lead) | `lead@skypath-ota.com` | Analyst rights + approve/reject briefs, change experiment status, record results |
+| Admin (Platform Admin) | `admin@skypath-ota.com` | All of the above + workspace settings and AI keys, train/upload/activate models, reset the experiment log |
+
+The server enforces these roles; the UI hides the actions a role cannot take.
 
 ---
 
-## 5. Running Automated Tests（运行自动化验收测试）
+## 5. Security notes for a public deployment（公开部署的安全设置）
 
-The `pytest` suite verifies **all 12 original Build Spec acceptance tests (§13 T1–T12)** plus **Smart CSV Mapping**, **Cross-Device Journey Telemetry**, **RBAC Governance**, **SRM Detection**, and **Online Model Retraining**:
+| Setting | Why |
+| --- | --- |
+| `DEMO_LOGIN_ENABLED=false` | The role cards log in without a password, so on a public server anyone could act as the demo Admin. Leave it `true` only for a classroom demo. |
+| `JWT_SECRET_KEY` (32+ random characters) | Signs login tokens. If it is unset or a placeholder, the server creates a random one and keeps it in `storage/.jwt_secret`. |
+| Server LLM keys (`GEMINI_API_KEY`, …) | Only ever sent to the provider's official endpoint. A custom base URL needs its own key; in production it must be `https://` and cannot be a local or private address. |
+| Workspace LLM keys | Stored encrypted (Fernet, key derived from the JWT secret) and shown masked. If the base URL changes, the saved key is cleared. |
+| `MAX_UPLOAD_MB` (default 50) | Largest CSV or `forest.json` accepted. Uploaded models are checked so a malformed tree cannot hang the server. |
+
+---
+
+## 6. Tests（测试）
 
 ```bash
 cd backend
 pytest -v
 ```
 
+The suite checks the build-spec acceptance tests (§13 T1–T12) on the bundled data, plus column mapping, role enforcement, key handling, simulated-data labels, SRM detection and model retraining.
+
 ---
 
-## 6. Repository Structure（目录结构）
+## 7. Repository structure（目录）
 
 ```text
 ├── backend/
 │   ├── app/
-│   │   ├── main.py                  # FastAPI entrypoint, SPA static host & healthcheck
-│   │   ├── models.py                # SQLAlchemy ORM (Users, Workspaces, Snapshots, Models, Experiments, AuditLogs)
-│   │   ├── auth.py                  # JWT + bcrypt + RBAC workspace context
+│   │   ├── main.py                  # FastAPI entry point, serves the built SPA, /api/health
+│   │   ├── models.py                # SQLAlchemy: users, workspaces, datasets, models, experiments, audit log
+│   │   ├── auth.py                  # JWT, bcrypt, roles, encrypted secrets
 │   │   ├── services/
-│   │   │   ├── schema_mapper.py     # Smart CSV alias auto-detection & enum normalization
-│   │   │   ├── analytics_engine.py  # C1–C9 checks, Wilson CI, Z-test, Same-Country check, SRM, ICE, GBV
-│   │   │   ├── ml_engine.py         # Online scikit-learn RF trainer + vectorized TreeSHAP attribution
-│   │   │   ├── llm_gateway.py       # Multi-LLM tool-calling loop + deterministic statistical agent
-│   │   │   └── seed.py              # Initial workspace, BA 50k dataset, RF model & EXP-001 seeder
-│   │   └── routers/                 # REST API routers (/api/auth, workspaces, datasets, analytics, models, experiments, agent)
-│   ├── data/                        # Bundled customer_booking.csv & baseline forest.json
-│   └── tests/                       # Comprehensive pytest acceptance & SaaS regression suite
-├── frontend/                        # React 19 + TypeScript + Tailwind v4 + Vite SPA (EN / 中文)
-├── docs/                            # Original Lean Canvas, Build Spec & Bilingual Presentation Guide
-├── Dockerfile                       # Multi-stage Node + Python single-container build
-├── docker-compose.yml               # Production container orchestration + optional Postgres
-├── render.yaml / railway.json       # Cloud PaaS deployment blueprints
-└── start.ps1 / start.sh             # One-click local startup scripts
+│   │   │   ├── schema_mapper.py     # CSV column aliases and value normalisation
+│   │   │   ├── analytics_engine.py  # C1–C9 checks, Wilson CI, z-test, same-country check, SRM
+│   │   │   ├── ml_engine.py         # scikit-learn random forest training, scoring, path attribution
+│   │   │   ├── llm_gateway.py       # LLM tool-calling loop (Gemini, OpenAI, Anthropic, DeepSeek) + rule-based fallback
+│   │   │   └── seed.py              # Demo workspace, BA sample, model, EXP-001
+│   │   └── routers/                 # REST API
+│   ├── data/                        # customer_booking.csv (BA sample) and forest.json
+│   └── tests/
+├── frontend/                        # React + TypeScript + Tailwind + Vite (EN / 中文)
+├── docs/                            # Lean Canvas, build spec, demo script
+├── Dockerfile · docker-compose.yml · render.yaml · railway.json
+└── start.ps1 · start.sh
 ```
+
+Data: public British Airways customer booking dataset (50,000 booking attempts). It has no dates and no customer ID, so weekly traffic is an assumption (4 weeks by default, editable) and cross-device behaviour cannot be measured from it.

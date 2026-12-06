@@ -4,11 +4,12 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from ..auth import WorkspaceContext, get_workspace_context, log_audit
+from ..auth import WorkspaceContext, get_workspace_context, log_audit, require_admin
 from ..database import get_db
 from ..models import Experiment
 from ..schemas import AgentChatRequest, AgentDraftRequest, TestLlmRequest
 from ..services.llm_gateway import (
+    base_url_problem,
     resolve_llm_config,
     run_analyst_chat_agent,
     run_weekly_planning_agent,
@@ -127,6 +128,10 @@ async def test_llm_connection(
     req: TestLlmRequest,
     ctx: WorkspaceContext = Depends(get_workspace_context),
 ):
+    require_admin(ctx, "test or change the AI provider settings")
+    problem = base_url_problem(req.base_url)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
     cfg = resolve_llm_config(
         ctx.workspace,
         override={
@@ -139,10 +144,10 @@ async def test_llm_connection(
     if not cfg["api_key"]:
         return {
             "ok": False,
-            "mode": "deterministic_fallback",
+            "mode": "rule_based",
             "provider": cfg["provider"],
             "model": cfg["model"],
-            "message": "No API key provided. Built-in Statistical Tool-Calling Agent is active.",
+            "message": cfg.get("note") or "No API key available. Drafts and answers will be rule-based (no language model).",
         }
 
     t0 = time.perf_counter()

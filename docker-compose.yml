@@ -8,7 +8,9 @@ services:
       - "${PORT:-8000}:8000"
     environment:
       - APP_ENV=production
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-in-production-min-32-chars}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-}
+      - DEMO_LOGIN_ENABLED=${DEMO_LOGIN_ENABLED:-true}
+      - MAX_UPLOAD_MB=${MAX_UPLOAD_MB:-50}
       - DATABASE_URL=${DATABASE_URL:-sqlite:////app/backend/storage/flightpulse.db}
       - LLM_PROVIDER=${LLM_PROVIDER:-gemini}
       - LLM_API_KEY=${LLM_API_KEY:-}

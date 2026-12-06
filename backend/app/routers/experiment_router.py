@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from ..auth import WorkspaceContext, get_workspace_context, log_audit
+from ..auth import WorkspaceContext, get_workspace_context, log_audit, require_admin, require_approver
 from ..database import get_db
 from ..models import DatasetSnapshot, Experiment
 from ..schemas import (
@@ -129,6 +129,17 @@ def list_experiments(
     return [serialize_experiment(e, exps) for e in exps]
 
 
+def _next_exp_code(db: Session, workspace_id: int) -> str:
+    """Next EXP-NNN code. Uses the highest existing number, so codes stay unique after deletions."""
+    highest = 0
+    for (code,) in db.query(Experiment.exp_code).filter(Experiment.workspace_id == workspace_id).all():
+        try:
+            highest = max(highest, int(str(code).split("-")[-1]))
+        except ValueError:
+            continue
+    return f"EXP-{highest + 1:03d}"
+
+
 @router.post("")
 def create_experiment(
     req: CreateExperimentRequest,
@@ -154,17 +165,16 @@ def create_experiment(
     fe = compute_feasibility(seg["rate"], seg["n"], ds["weeks"], lift)
     ice_calc = compute_ice_score(seg, fe)
 
-    existing_count = db.query(Experiment).filter(Experiment.workspace_id == ws.id).count()
-    exp_code = f"EXP-{existing_count + 1:03d}"
+    exp_code = _next_exp_code(db, ws.id)
 
     approver_str = (req.approver_name or "").strip()
+    approval_note = req.approval_note
     if req.approve_immediately:
-        if not approver_str and not ctx.can_approve:
-            raise HTTPException(
-                status_code=403,
-                detail="Manager sign-off requires an Approver name or an E-Commerce Lead / Admin role.",
-            )
-        final_approver = approver_str or f"{ctx.user.full_name} ({ctx.user.title})"
+        # Typing someone's name is not an approval: only a signed-in approver/admin can approve.
+        require_approver(ctx, "approve an experiment (Analysts submit it for review instead)")
+        final_approver = f"{ctx.user.full_name} ({ctx.user.title})"
+        if approver_str and approver_str != final_approver:
+            approval_note = f"{approval_note or ''} [Approver field said: {approver_str}]".strip()
         exp_status = "Planned"
         approved_at = datetime.now(timezone.utc)
         audit_action = "EXPERIMENT_APPROVED_AND_LOGGED"
@@ -208,7 +218,7 @@ def create_experiment(
         status=exp_status,
         created_by_name=f"{ctx.user.full_name} ({ctx.role})",
         approved_by_name=final_approver,
-        approval_note=req.approval_note,
+        approval_note=approval_note,
         approved_at=approved_at,
         is_demo=False,
     )
@@ -236,17 +246,14 @@ def approve_or_reject_experiment(
     ctx: WorkspaceContext = Depends(get_workspace_context),
     db: Session = Depends(get_db),
 ):
-    if not ctx.can_approve:
-        raise HTTPException(
-            status_code=403,
-            detail="Only E-Commerce Lead (approver) or Admin roles can approve or reject queued briefs. Use Quick Role Switcher to switch to Approver.",
-        )
+    require_approver(ctx, "approve or reject queued briefs")
 
     exp = db.query(Experiment).filter(Experiment.id == exp_id, Experiment.workspace_id == ctx.workspace.id).first()
     if not exp:
         raise HTTPException(status_code=404, detail="Experiment not found.")
 
-    approver_label = (req.approver_name or "").strip() or f"{ctx.user.full_name} ({ctx.user.title})"
+    # The audit record always names the signed-in user, never a typed-in name.
+    approver_label = f"{ctx.user.full_name} ({ctx.user.title})"
     if req.decision == "reject":
         exp.status = "Rejected"
         action = "EXPERIMENT_REJECTED"
@@ -281,6 +288,7 @@ def update_experiment_status(
     ctx: WorkspaceContext = Depends(get_workspace_context),
     db: Session = Depends(get_db),
 ):
+    require_approver(ctx, "change an experiment's status")
     if req.status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status '{req.status}'.")
     exp = db.query(Experiment).filter(Experiment.id == exp_id, Experiment.workspace_id == ctx.workspace.id).first()
@@ -312,6 +320,7 @@ def record_experiment_result(
     ctx: WorkspaceContext = Depends(get_workspace_context),
     db: Session = Depends(get_db),
 ):
+    require_approver(ctx, "record experiment results")
     if req.control_bookings > req.control_attempts or req.variant_bookings > req.variant_attempts:
         raise HTTPException(status_code=400, detail="Bookings cannot exceed attempts in either group.")
     if req.control_attempts == 0 or req.variant_attempts == 0:
@@ -441,6 +450,7 @@ def reset_demo_log(
     ctx: WorkspaceContext = Depends(get_workspace_context),
     db: Session = Depends(get_db),
 ):
+    require_admin(ctx, "reset the experiment log (this deletes every experiment in the workspace)")
     ws = ctx.workspace
     db.query(Experiment).filter(Experiment.workspace_id == ws.id).delete()
     seed_exp = create_seed_exp001(ws.id, ws.active_dataset_id)

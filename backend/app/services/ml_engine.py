@@ -176,6 +176,56 @@ def train_random_forest_on_records(
     return model_payload
 
 
+MAX_UPLOAD_TREES = 500
+MAX_NODES_PER_TREE = 200_000
+
+
+def validate_forest_payload(payload: dict[str, Any]) -> Optional[str]:
+    """Checks an uploaded forest.json before it is used. Returns an error message, or None if valid.
+
+    Scoring walks each tree from the root until it reaches a leaf. A child index that points
+    back to an earlier node would make that walk loop forever, so every child must have a
+    larger index than its parent (this is how scikit-learn stores trees).
+    """
+    if payload.get("features") != FEATS:
+        return f"forest.json 'features' must be exactly {FEATS} (the same order the app uses to score)."
+    trees = payload.get("trees")
+    if not isinstance(trees, list) or not trees:
+        return "forest.json must contain a non-empty 'trees' list."
+    if len(trees) > MAX_UPLOAD_TREES:
+        return f"forest.json has {len(trees)} trees; the limit is {MAX_UPLOAD_TREES}."
+    n_feats = len(FEATS)
+    for ti, t in enumerate(trees):
+        if not isinstance(t, dict):
+            return f"Tree {ti} is not an object."
+        try:
+            f, thr, left, right, val = t["f"], t["t"], t["l"], t["r"], t["v"]
+        except KeyError:
+            return f"Tree {ti} must have the keys f, t, l, r and v."
+        n = len(f)
+        if n == 0 or n > MAX_NODES_PER_TREE or not all(len(x) == n for x in (thr, left, right, val)):
+            return f"Tree {ti}: f, t, l, r and v must be lists of the same length (1–{MAX_NODES_PER_TREE})."
+        for i in range(n):
+            li, ri = left[i], right[i]
+            if not isinstance(li, int) or not isinstance(ri, int):
+                return f"Tree {ti}, node {i}: child indices must be integers."
+            if li == -1 and ri == -1:
+                continue
+            if not (i < li < n and i < ri < n):
+                return f"Tree {ti}, node {i}: child index out of order (would loop or point outside the tree)."
+            if not isinstance(f[i], int) or not 0 <= f[i] < n_feats:
+                return f"Tree {ti}, node {i}: feature index must be between 0 and {n_feats - 1}."
+            if not isinstance(thr[i], (int, float)):
+                return f"Tree {ti}, node {i}: threshold must be a number."
+        if not all(isinstance(x, (int, float)) for x in val):
+            return f"Tree {ti}: values in 'v' must be numbers."
+    for key in ("route_rate", "origin_rate"):
+        rates = payload.get(key, {})
+        if not isinstance(rates, dict) or not all(isinstance(v, (int, float)) for v in rates.values()):
+            return f"forest.json '{key}' must map names to numbers."
+    return None
+
+
 def score_records_with_forest(records: list[dict[str, Any]], model: dict[str, Any]) -> dict[str, Any]:
     """Vectorized numpy tree traversal + Tree Path Attribution (fast SHAP approximation) for 50k+ rows."""
     n_rows = len(records)

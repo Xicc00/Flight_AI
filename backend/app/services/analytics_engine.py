@@ -1,6 +1,7 @@
 import csv
 import io
 import math
+import re
 from datetime import datetime
 from typing import Any, Optional
 
@@ -222,11 +223,33 @@ def evaluate_experiment_result(cn: int, cb: int, vn: int, vb: int) -> dict[str, 
     }
 
 
-def _parse_iso_timestamp(val: str) -> Optional[datetime]:
+_SLASH_DATE_RE = re.compile(r"^\s*(\d{1,2})/(\d{1,2})/(\d{4})")
+
+
+def _detect_day_first(values: list[str]) -> bool:
+    """Decides once per file whether dates like 03/04/2026 are day/month or month/day.
+
+    If any value has a first part above 12 (e.g. 25/04/2026) the file is day-first; if any has
+    a second part above 12 it is month-first. With no clue, month-first is assumed.
+    """
+    for v in values:
+        m = _SLASH_DATE_RE.match(v)
+        if not m:
+            continue
+        a, b = int(m.group(1)), int(m.group(2))
+        if a > 12 >= b:
+            return True
+        if b > 12 >= a:
+            return False
+    return False
+
+
+def _parse_iso_timestamp(val: str, day_first: bool = False) -> Optional[datetime]:
     s = val.strip()
     if not s:
         return None
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y"):
+    slash = ("%d/%m/%Y", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M") if day_first else ("%m/%d/%Y", "%m/%d/%Y %H:%M:%S", "%m/%d/%Y %H:%M")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d") + slash:
         try:
             return datetime.strptime(s[:19], fmt)
         except ValueError:
@@ -327,6 +350,10 @@ def parse_and_validate_dataset(
     revenue_values: list[float] = []
 
     has_ts_col = "attempt_timestamp" in col_idx
+    ts_day_first = False
+    if has_ts_col:
+        ts_ix = col_idx["attempt_timestamp"]
+        ts_day_first = _detect_day_first([r[ts_ix] for r in all_rows[1:2001] if ts_ix < len(r)])
     has_vid_col = "visitor_id" in col_idx
     has_rev_col = "booking_value" in col_idx
 
@@ -466,7 +493,7 @@ def parse_and_validate_dataset(
 
         ts_str: Optional[str] = None
         if has_ts_col:
-            dt = _parse_iso_timestamp(get_val("attempt_timestamp"))
+            dt = _parse_iso_timestamp(get_val("attempt_timestamp"), ts_day_first)
             if dt:
                 timestamps.append(dt)
                 ts_str = dt.strftime("%Y-%m-%d")
@@ -767,7 +794,13 @@ def segment_stats(
     lever = "checkout" if "channel" in f else ("addon" if any(DIMS_META[k]["lever"] == "addon" for k in ks) else "context")
     at_stake = max(0.0, (crate - rate) * n)
 
-    effective_aov = (seg_rev_sum / seg_rev_cnt) if seg_rev_cnt >= 5 else (ds.get("avg_order_value") or avg_booking_value)
+    if seg_rev_cnt >= 5:
+        effective_aov, aov_source = seg_rev_sum / seg_rev_cnt, "data"
+    elif ds.get("avg_order_value"):
+        effective_aov, aov_source = ds["avg_order_value"], "data"
+    else:
+        # The export has no booking value: the workspace's assumed average booking value is used.
+        effective_aov, aov_source = avg_booking_value, "assumption"
     weeks = max(0.25, float(ds.get("weeks") or 4.0))
     monthly_factor = 4.33 / weeks
     monthly_bookings_at_stake = at_stake * monthly_factor
@@ -797,6 +830,7 @@ def segment_stats(
         "p": p_val,
         "at_stake": at_stake,
         "effective_aov": round(effective_aov, 2),
+        "aov_source": aov_source,
         "monthly_gbv_at_stake": round(monthly_gbv_at_stake, 2),
         "monthly_margin_at_stake": round(monthly_margin_at_stake, 2),
         "flag": flag,
@@ -987,7 +1021,12 @@ def build_rule_brief(ds: dict[str, Any], seg: dict[str, Any]) -> dict[str, Any]:
 
     if "channel" in seg["filters"]:
         cd = ds.get("cross_device_stats")
-        if cd:
+        if cd and ds.get("simulated"):
+            cd_risk = (
+                f"Cross-device: in this SIMULATED demo data {fmt_pct(cd['cross_device_switch_rate'])} of mobile visitors later booked on desktop. "
+                "That share is set by the data generator, so it is not evidence about real travelers."
+            )
+        elif cd:
             cd_risk = f"Cross-device telemetry shows {fmt_pct(cd['cross_device_switch_rate'])} of mobile searchers later booked on desktop; account for cross-device attribution."
         else:
             cd_risk = "Some travelers search on mobile and pay on a computer; this export cannot link the two, so part of the gap may not be a page problem."

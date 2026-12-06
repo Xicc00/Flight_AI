@@ -2,6 +2,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..auth import create_access_token, get_current_user, hash_password, log_audit, verify_password
 from ..database import get_db
 from ..models import User, Workspace, WorkspaceMember
@@ -93,6 +94,11 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/demo-switch")
 def demo_switch(req: DemoSwitchRequest, db: Session = Depends(get_db)):
+    if not settings.DEMO_LOGIN_ENABLED:
+        raise HTTPException(
+            status_code=403,
+            detail="One-click demo login is turned off on this server. Sign in with an email and password.",
+        )
     role_email_map = {
         "analyst": "growth@skypath-ota.com",
         "approver": "lead@skypath-ota.com",

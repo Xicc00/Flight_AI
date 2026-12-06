@@ -2,11 +2,19 @@ import re
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from ..auth import WorkspaceContext, get_workspace_context, log_audit, mask_secret
+from ..auth import (
+    WorkspaceContext,
+    decrypt_secret,
+    encrypt_secret,
+    get_workspace_context,
+    log_audit,
+    mask_secret,
+    require_admin,
+)
 from ..database import get_db
 from ..models import AuditLog, User, Workspace, WorkspaceMember
 from ..schemas import WorkspaceCreateRequest, WorkspaceUpdateRequest
-from ..services.llm_gateway import resolve_llm_config
+from ..services.llm_gateway import base_url_problem, resolve_llm_config
 from ..services.seed import create_seed_exp001
 
 router = APIRouter(prefix="/api/workspaces", tags=["workspaces"])
@@ -42,8 +50,10 @@ def serialize_workspace(db: Session, ws: Workspace, role: str) -> dict:
             "configured_provider": ws.llm_provider or "",
             "configured_model": ws.llm_model or "",
             "configured_base_url": ws.llm_base_url or "",
-            "has_workspace_key": bool(ws.llm_api_key),
-            "masked_workspace_key": mask_secret(ws.llm_api_key),
+            "has_workspace_key": bool(decrypt_secret(ws.llm_api_key)),
+            "masked_workspace_key": mask_secret(decrypt_secret(ws.llm_api_key)),
+            "key_source": eff.get("key_source", "none"),
+            "note": eff.get("note", ""),
             "effective_provider": eff["provider"],
             "effective_model": eff["model"],
             "live_llm_ready": bool(eff["api_key"]),
@@ -66,8 +76,13 @@ def update_current_workspace(
     ctx: WorkspaceContext = Depends(get_workspace_context),
     db: Session = Depends(get_db),
 ):
+    require_admin(ctx, "change workspace settings or AI keys")
     ws = ctx.workspace
     changed = []
+    if req.llm_base_url is not None:
+        problem = base_url_problem(req.llm_base_url.strip() or None)
+        if problem:
+            raise HTTPException(status_code=400, detail=problem)
     if req.name is not None and req.name.strip():
         ws.name = req.name.strip()
         changed.append("name")
@@ -93,11 +108,17 @@ def update_current_workspace(
         ws.llm_model = req.llm_model.strip() or None
         changed.append("llm_model")
     if req.llm_base_url is not None:
-        ws.llm_base_url = req.llm_base_url.strip() or None
-        changed.append("llm_base_url")
+        new_base = req.llm_base_url.strip() or None
+        if new_base != ws.llm_base_url:
+            ws.llm_base_url = new_base
+            changed.append("llm_base_url")
+            # A saved key must not follow a new URL: the admin has to enter it again.
+            if req.llm_api_key is None and ws.llm_api_key:
+                ws.llm_api_key = None
+                changed.append("llm_api_key (cleared because the base URL changed)")
     if req.llm_api_key is not None:
-        # Empty string clears workspace override; non-empty updates it
-        ws.llm_api_key = req.llm_api_key.strip() or None
+        # Empty string clears the workspace key; non-empty replaces it (stored encrypted)
+        ws.llm_api_key = encrypt_secret(req.llm_api_key.strip() or None)
         changed.append("llm_api_key")
 
     log_audit(

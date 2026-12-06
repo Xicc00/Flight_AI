@@ -61,6 +61,7 @@ def healthcheck():
         "service": settings.APP_NAME,
         "version": settings.APP_VERSION,
         "frontend_bundled": (FRONTEND_DIST_DIR / "index.html").exists(),
+        "demo_login_enabled": settings.DEMO_LOGIN_ENABLED,
     }
 
 

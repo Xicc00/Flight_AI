@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Optional
 import httpx
 
+from ..auth import decrypt_secret
 from ..config import settings
 from ..models import Workspace
 from .analytics_engine import (
@@ -29,7 +30,7 @@ from .ml_engine import compute_segment_drivers
 DEFAULT_MODELS = {
     "gemini": "gemini-flash-latest",
     "openai": "gpt-4o-mini",
-    "anthropic": "claude-3-5-sonnet-latest",
+    "anthropic": "claude-sonnet-5-5",
     "deepseek": "deepseek-chat",
     "openai_compatible": "gpt-4o-mini",
 }
@@ -41,33 +42,107 @@ DEFAULT_BASE_URLS = {
 }
 
 
+_PRIVATE_HOST_RE = re.compile(
+    r"^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|"
+    r"172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|169\.254\.\d+\.\d+|\[?::1\]?|metadata\.google\.internal)$",
+    re.IGNORECASE,
+)
+
+
+def base_url_problem(url: Optional[str]) -> Optional[str]:
+    """Returns why a custom LLM base URL is not allowed, or None if it is fine.
+
+    In production only https:// URLs to public hosts are accepted, so the server cannot be
+    used to reach internal addresses (cloud metadata, localhost services). In development
+    (APP_ENV != production) http://localhost is allowed for local models such as Ollama.
+    """
+    if not url:
+        return None
+    u = url.strip()
+    m = re.match(r"^(https?)://([^/:?#]+|\[[^\]]+\])", u, re.IGNORECASE)
+    if not m:
+        return "Base URL must start with https://"
+    scheme, host = m.group(1).lower(), m.group(2)
+    if settings.APP_ENV.lower() != "production":
+        return None
+    if scheme != "https":
+        return "Base URL must use https:// in production."
+    if _PRIVATE_HOST_RE.match(host):
+        return "Base URL cannot point to a local or private network address."
+    return None
+
+
+def _server_key_for(provider: str) -> str:
+    if provider == "gemini":
+        return settings.GEMINI_API_KEY or settings.LLM_API_KEY
+    if provider == "openai":
+        return settings.OPENAI_API_KEY or settings.LLM_API_KEY
+    if provider == "anthropic":
+        return settings.ANTHROPIC_API_KEY or settings.LLM_API_KEY
+    if provider == "deepseek":
+        return settings.DEEPSEEK_API_KEY or settings.LLM_API_KEY
+    return settings.LLM_API_KEY or settings.OPENAI_API_KEY
+
+
 def resolve_llm_config(ws: Workspace, override: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """Works out which provider, key, model and URL an LLM call uses.
+
+    Security rule: the server's own API keys (environment variables) are only ever sent to the
+    provider's official endpoint or to the server-configured LLM_BASE_URL. A custom base URL
+    set by a workspace user must come with that user's own key; otherwise no key is used.
+    A stored workspace key is only sent to the base URL it was saved with.
+    """
     ov = override or {}
     provider = (ov.get("provider") or ws.llm_provider or settings.LLM_PROVIDER or "gemini").strip().lower()
     if provider not in DEFAULT_MODELS:
         provider = "openai_compatible"
 
-    # Resolve API Key: override -> workspace -> provider-specific env -> generic LLM_API_KEY
-    api_key = ov.get("api_key") or ws.llm_api_key
-    if not api_key:
-        if provider == "gemini":
-            api_key = settings.GEMINI_API_KEY or settings.LLM_API_KEY
-        elif provider == "openai":
-            api_key = settings.OPENAI_API_KEY or settings.LLM_API_KEY
-        elif provider == "anthropic":
-            api_key = settings.ANTHROPIC_API_KEY or settings.LLM_API_KEY
-        elif provider == "deepseek":
-            api_key = settings.DEEPSEEK_API_KEY or settings.LLM_API_KEY
-        else:
-            api_key = settings.LLM_API_KEY or settings.OPENAI_API_KEY
-
     model = (ov.get("model") or ws.llm_model or settings.LLM_MODEL or DEFAULT_MODELS[provider]).strip()
-    base_url = (ov.get("base_url") or ws.llm_base_url or settings.LLM_BASE_URL or DEFAULT_BASE_URLS.get(provider, "")).strip()
+    server_base = (settings.LLM_BASE_URL or DEFAULT_BASE_URLS.get(provider, "")).strip().rstrip("/")
+    ws_base = (ws.llm_base_url or "").strip().rstrip("/")
+    ov_base = (ov.get("base_url") or "").strip().rstrip("/")
+    custom_base = ov_base or ws_base
+    note = ""
+
+    # Gemini and Anthropic calls always go to the official endpoints; base URLs only matter
+    # for OpenAI-style providers.
+    uses_base_url = provider in ("openai", "deepseek", "openai_compatible")
+
+    ov_key = (ov.get("api_key") or "").strip()
+    ws_key = (decrypt_secret(ws.llm_api_key) or "").strip()
+
+    if ov_key:
+        api_key, key_source = ov_key, "request"
+    elif ws_key and (not uses_base_url or not ov_base or ov_base == ws_base):
+        api_key, key_source = ws_key, "workspace"
+    elif ws_key:
+        api_key, key_source = "", "none"
+        note = "The saved workspace key is only used with the base URL it was saved with. Enter the key again to test a different URL."
+    else:
+        api_key, key_source = (_server_key_for(provider) or "").strip(), "server"
+        if not api_key:
+            key_source = "none"
+
+    if key_source == "server":
+        # Never send a server key to a URL chosen by a workspace user.
+        if uses_base_url and custom_base and custom_base != server_base:
+            api_key, key_source = "", "none"
+            note = "A custom base URL needs its own API key; the server's key is only sent to the provider's official endpoint."
+        base_url = server_base
+    else:
+        base_url = custom_base or server_base
+
+    problem = base_url_problem(base_url) if uses_base_url and base_url and base_url != server_base else None
+    if problem:
+        api_key, key_source, note = "", "none", problem
+
     return {
         "provider": provider,
-        "api_key": (api_key or "").strip(),
+        "api_key": api_key,
+        "key_source": key_source,
         "model": model,
         "base_url": base_url.rstrip("/"),
+        "note": note,
     }
 
 
@@ -498,11 +573,16 @@ def _run_deterministic_weekly_agent(
     focus_pattern_key: Optional[str] = None,
     language: str = "en",
 ) -> dict[str, Any]:
-    """Executes the exact 5-step tool chain deterministically when no external LLM API key is set."""
+    """Rule-based fallback used when no LLM key is configured (or the LLM call fails).
+
+    It calls the same tools in a fixed order and picks a pattern with fixed rules. No language
+    model is involved, so its output is labelled "rule-based" in the API and the UI.
+    """
     lp = executors["list_patterns"]({"limit": 10})
     past = executors["past_tests"]({})
 
-    # Prefer like-for-like Mobile+addon or Mobile checkout levers that don't collide with Running tests
+    # Fixed rule: prefer a checkout lever; if Mobile already has a test in the log, prefer a
+    # like-for-like Mobile + add-on group instead of repeating the same group.
     chosen_key: Optional[str] = focus_pattern_key
     if not chosen_key:
         patterns = lp.get("patterns", [])
@@ -510,14 +590,12 @@ def _run_deterministic_weekly_agent(
             p.get("group") == "Mobile" and p.get("status") in ("Running", "Planned")
             for p in past
         )
-        # Prefer like-for-like Mobile · Extra baggage: Added if Mobile already has a planned/running test, or as rich like-for-like pick
         like_for_like_cands = [p for p in patterns if "Mobile · " in p["group"]]
         checkout_cands = [p for p in patterns if p["lever"] == "Checkout lever"]
 
         if tested_mobile_overall and like_for_like_cands:
             chosen_key = like_for_like_cands[0]["pattern_key"]
         elif like_for_like_cands and any(p.get("group") == "Mobile" and p.get("example_entry") for p in past):
-            # Both Mobile and Mobile+Baggage are great; pick Mobile · Extra baggage: Added to showcase intelligent like-for-like agent selection!
             chosen_key = like_for_like_cands[0]["pattern_key"]
         elif checkout_cands:
             chosen_key = checkout_cands[0]["pattern_key"]
@@ -604,6 +682,7 @@ async def run_weekly_planning_agent(
     called_names: list[str] = []
     declarations, executors = build_agent_toolbox(ds, scored, ws, past_exps, trace_lines, called_names)
     cfg = resolve_llm_config(ws)
+    llm_error: Optional[str] = None
 
     lang_note = (
         " Write human-readable string fields (pattern_statement, why_this_pattern, hypothesis, change_to_test, control, primary_metric, decision_rule, risks, manager_question) in Simplified Chinese, while keeping pattern_key and target_filter in exact canonical column terms."
@@ -676,25 +755,33 @@ async def run_weekly_planning_agent(
                 "model": cfg["model"],
             }
         except Exception as exc:
-            trace_lines.append(f"Live LLM unavailable ({exc}); switching seamlessly to deterministic tool-calling agent.")
+            llm_error = str(exc)[:300]
+            trace_lines.append(f"⚠ Live LLM call failed: {llm_error}")
+            trace_lines.append("Showing a rule-based draft instead (no language model used).")
+    else:
+        trace_lines.append("No LLM API key configured: building a rule-based draft (no language model used).")
+        if cfg.get("note"):
+            trace_lines.append(f"Note: {cfg['note']}")
 
-    # Deterministic autonomous tool-calling agent fallback
+    # Rule-based fallback: same tools, fixed rules, no LLM.
     brief = _run_deterministic_weekly_agent(
         ds, scored, ws, past_exps, executors, focus_pattern_key=focus_pattern_key, language=language
     )
     seg = segment_stats(ds, parse_seg_key(brief["pattern_key"]), ws.avg_booking_value, ws.gross_margin_pct, include_indices=False)
-    brief["source"] = "ai"
-    brief["agent_mode"] = "deterministic_agent"
-    brief["provider_label"] = "built-in-statistical-agent"
-    trace_lines.append("Agent finished. Sample size and duration recomputed by code.")
+    brief["source"] = "rules"
+    brief["agent_mode"] = "rule_based"
+    brief["provider_label"] = "built-in rules (no LLM)"
+    trace_lines.append("Rule-based draft finished. Sample size and duration computed by code.")
     return {
         "brief": brief,
         "segment": seg,
         "trace": "\n".join(trace_lines),
         "tools_used": list(dict.fromkeys(called_names)),
-        "mode": "deterministic_agent",
+        "mode": "rule_based",
         "provider": "builtin",
-        "model": "statistical-tool-agent-v2",
+        "model": "none",
+        "llm_error": llm_error,
+        "llm_note": cfg.get("note", ""),
     }
 
 
@@ -821,6 +908,7 @@ async def run_analyst_chat_agent(
     called_names: list[str] = []
     declarations, executors = build_agent_toolbox(ds, scored, ws, past_exps, trace_lines, called_names)
     cfg = resolve_llm_config(ws)
+    llm_error: Optional[str] = None
 
     lang_rule = "Reply in Simplified Chinese." if (language == "zh" or re.search(r"[\u4e00-\u9fff]", question)) else "Reply in plain English."
     sys_prompt = (
@@ -845,14 +933,19 @@ async def run_analyst_chat_agent(
                 "model": cfg["model"],
             }
         except Exception as exc:
-            trace_lines.append(f"LLM fallback triggered: {exc}")
+            llm_error = str(exc)[:300]
+            trace_lines.append(f"⚠ Live LLM call failed: {llm_error}")
+            trace_lines.append("Answering with built-in rules instead (no language model used).")
+    else:
+        trace_lines.append("No LLM API key configured: answering with built-in rules (no language model used).")
 
     answer = _answer_deterministically(question, ds, scored, ws, executors, language=language)
     return {
         "answer": answer,
         "tools_used": list(dict.fromkeys(called_names)),
         "trace": trace_lines,
-        "mode": "deterministic_agent",
+        "mode": "rule_based",
         "provider": "builtin",
-        "model": "statistical-tool-agent-v2",
+        "model": "none",
+        "llm_error": llm_error,
     }
