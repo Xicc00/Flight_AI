@@ -104,8 +104,8 @@ def test_weekly_reports_current_saved_and_scheduled():
     with TestClient(app) as client:
         analyst = _login(client, "analyst")
         cur = client.get("/api/reports/current.html", headers=analyst)
-        assert cur.status_code == 200 and "Weekly conversion report" in cur.text
-        assert "Booking pattern to verify" in cur.text
+        assert cur.status_code == 200 and "Weekly win-back &amp; conversion report" in cur.text
+        assert "Win-back plan" in cur.text and "Checkout pattern to verify" in cur.text
         bag = client.get("/api/reports/current.html", params={"pattern_key": "bag=Not added"}, headers=analyst)
         assert bag.status_code == 200 and "Extra baggage" in bag.text
 

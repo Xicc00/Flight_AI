@@ -106,7 +106,7 @@ def _actions_for(db: Session, ctx: WorkspaceContext, L: dict[str, Any], chance: 
     return {"options": actions.action_gains_for(chance, econ, values), "values": values}
 
 
-@router.get("/attempts/{idx}")
+@router.get("/attempt/{idx}")
 def attempt(idx: int, ctx: WorkspaceContext = Depends(get_workspace_context), db: Session = Depends(get_db)):
     L = load_prediction(db, ctx)
     pc = L["ctx"]
