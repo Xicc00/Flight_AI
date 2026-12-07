@@ -60,7 +60,7 @@ export const SpotlightCard: React.FC<{
   const springX = useSpring(pctX, { stiffness: 300, damping: 24 });
   const springY = useSpring(pctY, { stiffness: 300, damping: 24 });
 
-  const maxDeg = reduceMotion ? 0 : interactive ? 6.5 : 1.4;
+  const maxDeg = reduceMotion ? 0 : interactive ? 3 : 0;
   const rotateX = useTransform(springY, [0, 1], [maxDeg, -maxDeg]);
   const rotateY = useTransform(springX, [0, 1], [-maxDeg, maxDeg]);
 
@@ -92,8 +92,8 @@ export const SpotlightCard: React.FC<{
         reduceMotion
           ? undefined
           : interactive
-          ? { y: -5, scale: 1.018, transition: { type: 'spring', stiffness: 380, damping: 22 } }
-          : { y: -2, transition: { duration: 0.22 } }
+          ? { y: -4, transition: { type: 'spring', stiffness: 380, damping: 22 } }
+          : undefined
       }
       whileTap={onClick ? { scale: 0.985 } : undefined}
       transition={{ duration: 0.38, delay, ease: [0.22, 1, 0.36, 1] }}

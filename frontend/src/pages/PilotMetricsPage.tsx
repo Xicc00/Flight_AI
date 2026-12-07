@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, openAuthedHtml } from '../api/client';
 import { SpotlightCard } from '../components/MotionPrimitives';
+import { PageHeader } from '../components/PageHeader';
 import { useApp } from '../context/AppContext';
 import { fmtCurrency, fmtInt, fmtPct } from '../utils/format';
 
@@ -154,27 +155,22 @@ export const PilotMetricsPage: React.FC = () => {
   const vStyle = VERDICT_STYLE[verdict?.level || 'unknown'] || VERDICT_STYLE.unknown;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <SpotlightCard className="p-6 space-y-2">
-        <span className="text-xs font-medium text-[var(--muted)]">{zh ? '经营 · 试点验证' : 'Business · Pilot evidence'}</span>
-        <h2 className="font-display text-xl font-extrabold">
-          {zh ? '这个工具真的有用吗？用真实使用记录回答' : 'Is the assistant working? Answered from real usage'}
-        </h2>
-        <p className="text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-          {zh
-            ? '这里是精益画布上的关键指标：挽回活动和对照组相比真实多出的订单和利润、实验胜率、AI 草稿被采用的比例、节省的分析时间，以及模型在新数据上是否还可靠。所有数字都来自这个工作空间的记录，由代码计算。'
-            : 'These are the key metrics from the Lean Canvas: extra bookings and profit that win-back campaigns really added compared with their hold-out groups, test win rate, how many AI drafts are used, analyst time saved, and whether the model still holds up on new data. Every number comes from this workspace’s records and is computed by code.'}
-          {pilot.example_entries_excluded > 0 && (
-            <>
-              {' '}
-              {zh
-                ? `示例条目（${pilot.example_entries_excluded} 条，如 EXP-001、CMP-001）不计入。`
-                : `Example entries (${pilot.example_entries_excluded}, e.g. EXP-001 and CMP-001) are not counted.`}
-            </>
-          )}
-        </p>
-      </SpotlightCard>
+    <div className="page-in space-y-6">
+      <PageHeader
+        eyebrow={zh ? '经营 · 试点验证' : 'Business · Pilot evidence'}
+        title={zh ? '试点指标与模型健康' : 'Pilot metrics & model health'}
+        subtitle={
+          <>
+            {zh
+              ? '精益画布上的关键指标，全部来自这个工作空间的真实记录：挽回活动和对照组相比多出的订单和利润、实验胜率、AI 草稿采用率、节省的时间，以及模型在新数据上是否可靠。'
+              : 'The Lean Canvas key metrics, all from this workspace’s own records: extra bookings and profit versus hold-out groups, test win rate, AI draft adoption, time saved, and whether the model holds up on new data.'}
+            {pilot.example_entries_excluded > 0 &&
+              (zh
+                ? ` 示例条目（${pilot.example_entries_excluded} 条，如 EXP-001、CMP-001）不计入。`
+                : ` Example entries (${pilot.example_entries_excluded}, e.g. EXP-001 and CMP-001) are not counted.`)}
+          </>
+        }
+      />
 
       {/* Win-back campaigns: the main value claim, measured against hold-out groups */}
       {pilot.campaigns && (
@@ -390,8 +386,7 @@ export const PilotMetricsPage: React.FC = () => {
                 type="button"
                 onClick={saveAssumptions}
                 disabled={busy === 'assumptions'}
-                className="col-span-2 flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 font-semibold cursor-pointer disabled:opacity-50"
-                style={{ borderColor: 'var(--line)' }}
+                className="btn-ghost col-span-2 flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-semibold cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 {zh ? '保存假设' : 'Save assumptions'}
@@ -525,8 +520,7 @@ export const PilotMetricsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => run('open', () => openAuthedHtml('/api/reports/current.html'))}
-                className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold cursor-pointer"
-                style={{ borderColor: 'var(--line)' }}
+                className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 {zh ? '查看本周报告' : "Open this week's report"}
@@ -535,8 +529,7 @@ export const PilotMetricsPage: React.FC = () => {
                 type="button"
                 onClick={saveReport}
                 disabled={busy === 'save'}
-                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer disabled:opacity-50"
-                style={{ backgroundColor: 'var(--signal)', color: 'var(--signal-ink)' }}
+                className="btn-primary flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 {zh ? '保存本周报告' : 'Save this week'}
@@ -568,8 +561,7 @@ export const PilotMetricsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => run(`o${r.id}`, () => openAuthedHtml(`/api/reports/${r.id}.html`))}
-                      className="rounded-md border p-1 cursor-pointer"
-                      style={{ borderColor: 'var(--line)' }}
+                      className="btn-ghost rounded-md p-1 cursor-pointer"
                       title={zh ? '打开' : 'Open'}
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -579,8 +571,7 @@ export const PilotMetricsPage: React.FC = () => {
                       onClick={() =>
                         run(`d${r.id}`, () => openAuthedHtml(`/api/reports/${r.id}.html`, { download: `flightpulse-report-${r.week_label}.html` }))
                       }
-                      className="rounded-md border p-1 cursor-pointer"
-                      style={{ borderColor: 'var(--line)' }}
+                      className="btn-ghost rounded-md p-1 cursor-pointer"
                       title={zh ? '下载' : 'Download'}
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -652,8 +643,7 @@ export const PilotMetricsPage: React.FC = () => {
                   type="button"
                   onClick={makeBackup}
                   disabled={busy === 'backup'}
-                  className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold cursor-pointer disabled:opacity-50"
-                  style={{ borderColor: 'var(--line)' }}
+                  className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer disabled:opacity-50"
                 >
                   <HardDrive className="w-3.5 h-3.5" />
                   {zh ? '立即备份数据库' : 'Back up the database now'}
@@ -671,8 +661,7 @@ export const PilotMetricsPage: React.FC = () => {
                 type="button"
                 onClick={resetDemo}
                 disabled={busy === 'reset'}
-                className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold cursor-pointer disabled:opacity-50"
-                style={{ borderColor: 'var(--line)' }}
+                className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer disabled:opacity-50"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 {zh ? '恢复演示工作空间' : 'Restore the demo workspace'}

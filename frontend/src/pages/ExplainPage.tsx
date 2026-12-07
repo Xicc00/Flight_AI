@@ -3,6 +3,7 @@ import { Gauge, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { DivergingBars } from '../components/Charts';
 import { SpotlightCard } from '../components/MotionPrimitives';
+import { PageHeader } from '../components/PageHeader';
 import { useApp } from '../context/AppContext';
 import { fmtInt, fmtPct } from '../utils/format';
 import { ACTION_COLOR, actionLabel, bucketText, factorLabel, pts, reasonText } from '../utils/winback';
@@ -95,24 +96,23 @@ export const ExplainPage: React.FC = () => {
   const effects: any[] = overview.effects || [];
 
   return (
-    <div className="space-y-6">
-      <SpotlightCard className="p-6 space-y-2">
-        <span className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
-          {zh ? '步骤 2 · 预测与解释' : 'Step 2 · Predict & explain'}
-        </span>
-        <h2 className="font-display text-xl font-extrabold">{zh ? '这个人会买吗？为什么？' : 'Will this traveler book — and why?'}</h2>
-        <p className="text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-          {zh
-            ? `随机森林模型给每一次预订尝试打分，再换算成"购买概率"：和它很像的尝试里最后出票的比例。普通尝试约 ${fmtPct(overview.typical_chance, 0)}。下面把概率拆成每个因素的贡献（类似 SHAP 的方法），还可以改条件看看概率怎么变。`
-            : `The random forest scores every booking attempt; the score is turned into a booking chance — the share of similar attempts that ended in a booking (typical: ${fmtPct(overview.typical_chance, 0)}). Below, the chance is split into each factor's contribution (a SHAP-style method), and you can change the attempt to see how the chance moves.`}
-        </p>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+    <div className="page-in space-y-6">
+      <PageHeader
+        eyebrow={zh ? '步骤 2 · 预测与解释' : 'Step 2 · Predict & explain'}
+        title={zh ? '这个人会买吗？为什么？' : 'Will this traveler book — and why?'}
+        subtitle={
+          zh
+            ? `随机森林给每次预订尝试打分，换算成"购买概率"：和它很像的尝试里最后出票的比例（普通尝试约 ${fmtPct(overview.typical_chance, 0)}）。下面把概率拆成每个因素的贡献，还能改条件重新计算。`
+            : `The random forest scores every attempt; the score becomes a booking chance — the share of similar attempts that booked (typical: ${fmtPct(overview.typical_chance, 0)}). Below, the chance is split into each factor's contribution, and you can change the attempt to see it move.`
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2 pt-2">
           {examples.map((e) => (
             <button
               key={e.kind}
               type="button"
               onClick={() => loadAttempt(e.idx)}
-              className="rounded-lg border px-2.5 py-1 text-xs cursor-pointer hover:border-[var(--accent)]"
+              className="btn-ghost rounded-full px-3 py-1 text-xs font-medium cursor-pointer"
               style={{ borderColor: att?.idx === e.idx ? 'var(--accent)' : 'var(--line)' }}
             >
               {exampleLabel(e.kind)} · {fmtPct(e.chance, 0)}
@@ -127,12 +127,12 @@ export const ExplainPage: React.FC = () => {
               className="w-24 rounded-lg border px-2 py-1 text-xs font-num"
               style={fieldStyle}
             />
-            <button type="button" onClick={() => idxInput && loadAttempt(Number(idxInput))} className="rounded-lg border p-1.5 cursor-pointer" style={{ borderColor: 'var(--line)' }} aria-label="Open attempt">
+            <button type="button" onClick={() => idxInput && loadAttempt(Number(idxInput))} className="btn-ghost rounded-lg p-1.5 cursor-pointer" aria-label="Open attempt">
               <Search className="w-3.5 h-3.5" />
             </button>
           </span>
         </div>
-      </SpotlightCard>
+      </PageHeader>
 
       {att && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -204,7 +204,7 @@ export const ExplainPage: React.FC = () => {
                 {shown.actions.options.map((o: any) => (
                   <tr key={o.action} className="border-t" style={{ borderColor: 'var(--line)' }}>
                     <td className="py-1.5 font-semibold" style={{ color: ACTION_COLOR[o.action as keyof typeof ACTION_COLOR] }}>
-                      {actionLabel(o.action, zh)} {o.best && <span className="ml-1 rounded px-1 text-[10px]" style={{ backgroundColor: 'var(--signal)', color: 'var(--signal-ink)' }}>{zh ? '最佳' : 'best'}</span>}
+                      {actionLabel(o.action, zh)} {o.best && <span className="btn-primary ml-1 rounded px-1 text-[10px]">{zh ? '最佳' : 'best'}</span>}
                     </td>
                     <td className="py-1.5 text-right font-num">{o.expected_bookings.toFixed(3)}</td>
                     <td className="py-1.5 text-right font-num" style={{ color: o.expected_gain > 0 ? 'var(--good)' : 'var(--bad)' }}>
@@ -232,11 +232,11 @@ export const ExplainPage: React.FC = () => {
               {zh ? '模拟：如果条件变了呢？' : 'What if something were different?'}
             </h3>
             <div className="flex gap-2 text-xs">
-              <button type="button" onClick={() => { setForm({ ...att.attempt }); setWhatIf(null); }} className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold cursor-pointer" style={{ borderColor: 'var(--line)' }}>
+              <button type="button" onClick={() => { setForm({ ...att.attempt }); setWhatIf(null); }} className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
                 <RefreshCw className="w-3.5 h-3.5" />
                 {zh ? '恢复原样' : 'Reset'}
               </button>
-              <button type="button" onClick={runWhatIf} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer" style={{ backgroundColor: 'var(--signal)', color: 'var(--signal-ink)' }}>
+              <button type="button" onClick={runWhatIf} className="btn-primary flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
                 <Gauge className="w-3.5 h-3.5" />
                 {zh ? '重新计算概率' : 'Recalculate chance'}
               </button>

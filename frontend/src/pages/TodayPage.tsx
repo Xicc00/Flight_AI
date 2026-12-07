@@ -1,25 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Bot, Copy, Download, FileUp, Play, Send, Sparkles, Target } from 'lucide-react';
+import { Banknote, BellRing, Bot, Copy, Download, FileUp, LockKeyhole, PhoneCall, Play, RotateCcw, Send, Sparkles, Target, TrendingUp, Users } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { ChanceBar, LineChart } from '../components/Charts';
 import { SpotlightCard } from '../components/MotionPrimitives';
+import { PageHeader, StatCard } from '../components/PageHeader';
 import { useApp } from '../context/AppContext';
 import { fmtCurrency, fmtInt, fmtPct } from '../utils/format';
-import { ACTION_COLOR, ACTION_ORDER, actionHint, actionLabel, downloadCsv, pts, reasonText } from '../utils/winback';
+import { ACTION_COLOR, ACTION_ORDER, ACTION_SOFT, actionHint, actionLabel, downloadCsv, pts, reasonText } from '../utils/winback';
+
+const ACTION_ICON = { agent_call: PhoneCall, price_lock: LockKeyhole, reminder: BellRing } as const;
 
 const PAGE = 25;
-
-const Tile: React.FC<{ label: string; value: string; sub: string }> = ({ label, value, sub }) => (
-  <SpotlightCard className="p-4 space-y-1">
-    <div className="text-xs" style={{ color: 'var(--muted)' }}>
-      {label}
-    </div>
-    <div className="font-display text-2xl font-extrabold font-num">{value}</div>
-    <div className="text-xs leading-snug" style={{ color: 'var(--muted)' }}>
-      {sub}
-    </div>
-  </SpotlightCard>
-);
 
 const Reasons: React.FC<{ reasons: any[]; zh: boolean }> = ({ reasons, zh }) => (
   <span className="flex flex-wrap gap-1">
@@ -167,10 +158,10 @@ export const TodayPage: React.FC = () => {
           {error}
         </p>
         <div className="flex gap-2 text-xs">
-          <button type="button" onClick={() => setActiveTab('check')} className="rounded-lg border px-3 py-1.5 font-semibold cursor-pointer" style={{ borderColor: 'var(--line)' }}>
+          <button type="button" onClick={() => setActiveTab('check')} className="btn-ghost rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
             {zh ? '去数据体检' : 'Open Data check'}
           </button>
-          <button type="button" onClick={() => setActiveTab('model')} className="rounded-lg border px-3 py-1.5 font-semibold cursor-pointer" style={{ borderColor: 'var(--line)' }}>
+          <button type="button" onClick={() => setActiveTab('model')} className="btn-ghost rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
             {zh ? '去模型工作台' : 'Open Model studio'}
           </button>
         </div>
@@ -191,92 +182,109 @@ export const TodayPage: React.FC = () => {
   const econ = plan.economics;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <SpotlightCard className="p-6 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5 max-w-3xl">
-            <span className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
-              {zh ? '步骤 1 · 预测 → 决策' : 'Step 1 · Predict → decide'}
-            </span>
-            <h2 className="font-display text-xl sm:text-2xl font-extrabold leading-snug">
-              {zh ? (
-                <>
-                  {fmtInt(s.candidates)} 次预订没有完成，其中 <span style={{ color: 'var(--accent)' }}>{fmtInt(s.contacts)}</span> 次值得追回
-                </>
-              ) : (
-                <>
-                  {fmtInt(s.candidates)} booking attempts were not completed; <span style={{ color: 'var(--accent)' }}>{fmtInt(s.contacts)}</span> are worth winning back
-                </>
-              )}
-            </h2>
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-              {zh
-                ? '模型给每一次没完成的预订算出"购买概率"，再按成本和收益决定怎么跟进：最可能买的人打电话，比较可能的人给锁价，其余的人发提醒，不值得的不花钱。'
-                : 'The model gives every unfinished booking a booking chance; code then picks the follow-up that earns the most after cost: an agent call for the likeliest buyers, a price lock for likely ones, a reminder for the rest — and nothing where it would not pay.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={runAgent}
-              disabled={agentBusy}
-              className="btn-aurora inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
-            >
-              {agentBusy ? <Sparkles className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
-              {zh ? 'AI 写简报和跟进文案' : 'AI: brief the team & draft messages'}
-            </button>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 text-[11.5px]" style={{ color: 'var(--muted)' }}>
-          <span className="rounded-md border px-2 py-0.5" style={{ borderColor: 'var(--line)' }}>
-            {zh ? '数据' : 'Data'}: {plan.dataset.name} · {zh ? `约 ${s.days} 天` : `~${s.days} days`}
+    <div className="page-in space-y-6">
+      <PageHeader
+        eyebrow={zh ? '步骤 1 · 预测 → 决策' : 'Step 1 · Predict → decide'}
+        title={zh ? '今日挽回名单' : 'Win-back list'}
+        subtitle={
+          zh ? (
+            <>
+              {fmtInt(s.candidates)} 次预订没有完成，模型认为其中 <b style={{ color: 'var(--ink)' }}>{fmtInt(s.contacts)}</b> 次值得追回。每个人都算出购买概率，再按成本和收益决定怎么跟进。
+            </>
+          ) : (
+            <>
+              {fmtInt(s.candidates)} booking attempts were not completed; <b style={{ color: 'var(--ink)' }}>{fmtInt(s.contacts)}</b> are worth winning back. Each gets a booking chance, and code picks the follow-up that earns the most after cost.
+            </>
+          )
+        }
+        actions={
+          <button type="button" onClick={runAgent} disabled={agentBusy} className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer disabled:opacity-50">
+            {agentBusy ? <Sparkles className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
+            {zh ? 'AI 写简报和跟进文案' : 'AI: brief the team & draft messages'}
+          </button>
+        }
+      >
+        <div className="flex flex-wrap gap-2 pt-1 text-[11.5px]">
+          <span className="pill" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--muted)' }}>
+            {zh ? '数据' : 'Data'} · {plan.dataset.name} · {zh ? `约 ${s.days} 天` : `~${s.days} days`}
           </span>
-          <span className="rounded-md border px-2 py-0.5" style={{ borderColor: 'var(--line)' }}>
-            {zh ? '模型' : 'Model'}: {plan.model.version_tag} · AUC {Number(plan.model.holdout_auc).toFixed(3)}
+          <span className="pill" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--muted)' }}>
+            {zh ? '模型' : 'Model'} · {plan.model.version_tag} · AUC {Number(plan.model.holdout_auc).toFixed(3)}
           </span>
           {plan.in_sample && (
-            <span className="rounded-md px-2 py-0.5" style={{ backgroundColor: 'var(--warn-soft)', color: 'var(--warn)' }}>
-              {zh ? '这份数据就是模型的训练数据，概率略偏乐观' : 'Scored on the model’s own training data — slightly optimistic'}
+            <span className="pill" style={{ backgroundColor: 'var(--warn-soft)', color: 'var(--warn)' }}>
+              {zh ? '在训练数据上打分，概率略偏乐观' : 'Scored on the training data — slightly optimistic'}
             </span>
           )}
           {plan.dataset.simulated && (
-            <span className="rounded-md px-2 py-0.5" style={{ backgroundColor: 'var(--bad-soft)', color: 'var(--bad)' }}>
+            <span className="pill" style={{ backgroundColor: 'var(--bad-soft)', color: 'var(--bad)' }}>
               {zh ? '模拟数据，不是真实预订' : 'Simulated data — not real bookings'}
             </span>
           )}
         </div>
-      </SpotlightCard>
+      </PageHeader>
+
+      {/* Today's plan in one line */}
+      <div className="rounded-[20px] border px-5 py-4 flex flex-wrap items-center justify-between gap-3" style={{ background: 'var(--grad-soft)', borderColor: 'rgba(52, 86, 243, 0.16)' }}>
+        <div className="space-y-1">
+          <div className="text-sm font-bold" style={{ color: 'var(--accent-d)' }}>
+            {zh ? '今天的跟进计划' : "Today's follow-up plan"}
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
+            {ACTION_ORDER.map((a) => (
+              <span key={a} className="flex items-center gap-1.5">
+                <i className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: ACTION_COLOR[a] }} />
+                {actionLabel(a, zh)} <b className="font-num">{fmtInt(s.by_action[a].per_day)}</b>
+                {zh ? ' 人/天' : '/day'}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-[12px]" style={{ color: 'var(--muted)' }}>
+            {zh ? '预计每天' : 'Expected per day'}
+          </div>
+          <div className="font-display text-xl font-bold font-num">
+            +{s.expected_bookings_per_day} {zh ? '单' : 'bookings'} · {fmtCurrency(s.expected_gain / Math.max(1, s.days), cur)}
+          </div>
+        </div>
+      </div>
 
       {/* KPI tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Tile
+        <StatCard
+          icon={<Users className="w-4 h-4" />}
           label={zh ? '值得跟进的尝试' : 'Worth a follow-up'}
           value={fmtInt(s.contacts)}
-          sub={zh ? `约每天 ${fmtInt(s.contacts_per_day)} 次 · 其余 ${fmtInt(s.no_action)} 次不值得花钱` : `~${fmtInt(s.contacts_per_day)} a day · ${fmtInt(s.no_action)} not worth the cost`}
+          sub={zh ? `其余 ${fmtInt(s.no_action)} 次不值得花钱` : `${fmtInt(s.no_action)} not worth the cost`}
+          pill={{ text: zh ? `每天 ${fmtInt(s.contacts_per_day)}` : `${fmtInt(s.contacts_per_day)}/day`, tone: 'info' }}
         />
-        <Tile
+        <StatCard
+          icon={<RotateCcw className="w-4 h-4" />}
           label={zh ? '预计挽回订单' : 'Bookings expected back'}
           value={fmtInt(s.expected_bookings)}
-          sub={zh ? `约每天 ${s.expected_bookings_per_day} 单 · 收入约 ${fmtCurrency(s.expected_revenue, cur)}` : `~${s.expected_bookings_per_day} a day · revenue ≈ ${fmtCurrency(s.expected_revenue, cur)}`}
+          sub={zh ? `收入约 ${fmtCurrency(s.expected_revenue, cur)}` : `revenue ≈ ${fmtCurrency(s.expected_revenue, cur)}`}
         />
-        <Tile
+        <StatCard
+          icon={<Banknote className="w-4 h-4" />}
           label={zh ? '扣除成本后的预计利润' : 'Expected profit after costs'}
           value={fmtCurrency(s.expected_gain, cur)}
-          sub={zh ? `约每月 ${fmtCurrency(s.expected_gain_per_month, cur)} · 成本 ${fmtCurrency(s.expected_cost, cur)}` : `≈ ${fmtCurrency(s.expected_gain_per_month, cur)} a month · cost ${fmtCurrency(s.expected_cost, cur)}`}
+          sub={zh ? `约每月 ${fmtCurrency(s.expected_gain_per_month, cur)} · 成本 ${fmtCurrency(s.expected_cost, cur)}` : `≈ ${fmtCurrency(s.expected_gain_per_month, cur)}/month · cost ${fmtCurrency(s.expected_cost, cur)}`}
         />
-        <Tile
+        <StatCard
+          icon={<TrendingUp className="w-4 h-4" />}
           label={zh ? '投入产出比' : 'Return on follow-up cost'}
           value={s.roi == null ? '—' : `${s.roi.toFixed(1)}×`}
           sub={
             plan.values.source === 'assumption'
               ? zh
-                ? `数据无票价：按每单 ${fmtCurrency(plan.values.booking_value)}、毛利 ${plan.values.margin_pct}% 估算`
-                : `No prices in data: ${fmtCurrency(plan.values.booking_value)}/booking, ${plan.values.margin_pct}% margin assumed`
+                ? `按每单 ${fmtCurrency(plan.values.booking_value)}、毛利 ${plan.values.margin_pct}% 估算`
+                : `${fmtCurrency(plan.values.booking_value)}/booking, ${plan.values.margin_pct}% margin assumed`
               : zh
                 ? '按数据里的票价计算'
                 : 'Uses booking values from the data'
           }
+          pill={s.roi != null && s.roi >= 1 ? { text: zh ? '回本' : 'pays off', tone: 'good' } : undefined}
         />
       </div>
 
@@ -286,41 +294,57 @@ export const TodayPage: React.FC = () => {
           const v = s.by_action[a];
           const cfg = econ.actions[a];
           const on = filter === a;
+          const Icon = ACTION_ICON[a];
           return (
-            <SpotlightCard key={a} interactive className="p-5 space-y-2.5" onClick={() => { setFilter(on ? null : a); setStart(0); }}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 font-display font-bold">
-                  <i className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: ACTION_COLOR[a] }} />
-                  {actionLabel(a, zh)}
+            <SpotlightCard
+              key={a}
+              interactive
+              className="p-5 space-y-3"
+              style={on ? { boxShadow: `inset 0 0 0 2px ${ACTION_COLOR[a]}, var(--card-hover-shadow)` } : undefined}
+              onClick={() => {
+                setFilter(on ? null : a);
+                setStart(0);
+              }}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="flex items-center gap-3">
+                  <span className="icon-chip w-10 h-10" style={{ backgroundColor: ACTION_SOFT[a], color: ACTION_COLOR[a] }}>
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <span>
+                    <span className="block font-display font-bold text-[15px]">{actionLabel(a, zh)}</span>
+                    <span className="block text-[12px]" style={{ color: 'var(--muted)' }}>
+                      {actionHint(a, zh)}
+                    </span>
+                  </span>
                 </span>
-                <span className="text-[11px] rounded-md border px-1.5 py-0.5" style={{ borderColor: on ? ACTION_COLOR[a] : 'var(--line)', color: on ? ACTION_COLOR[a] : 'var(--muted)' }}>
-                  {on ? (zh ? '已筛选' : 'filtered') : zh ? '点击筛选' : 'click to filter'}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <div className="text-[11.5px]" style={{ color: 'var(--muted)' }}>{zh ? '人数' : 'Attempts'}</div>
+                  <div className="font-num font-bold text-lg leading-tight">{fmtInt(v.contacts)}</div>
+                  <div className="text-[11.5px] font-num" style={{ color: 'var(--subtle)' }}>{zh ? `每天 ${v.per_day}` : `${v.per_day}/day`}</div>
+                </div>
+                <div>
+                  <div className="text-[11.5px]" style={{ color: 'var(--muted)' }}>{zh ? '平均概率' : 'Avg chance'}</div>
+                  <div className="font-num font-bold text-lg leading-tight">{v.avg_chance == null ? '—' : fmtPct(v.avg_chance, 0)}</div>
+                  <div className="text-[11.5px] font-num" style={{ color: 'var(--subtle)' }}>{v.min_chance == null ? '' : `≥ ${fmtPct(v.min_chance, 0)}`}</div>
+                </div>
+                <div>
+                  <div className="text-[11.5px]" style={{ color: 'var(--muted)' }}>{zh ? '预计挽回' : 'Expected'}</div>
+                  <div className="font-num font-bold text-lg leading-tight">{fmtInt(v.expected_bookings)}</div>
+                  <div className="text-[11.5px] font-num" style={{ color: 'var(--good)' }}>+{fmtCurrency(v.expected_gain, cur)}</div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11.5px] border-t pt-2.5" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+                <span>
+                  {zh
+                    ? `每次 $${cfg.cost.toFixed(2)} · 挽回 ${(cfg.effectiveness * 100).toFixed(0)}%${cfg.incentive ? ` · 让利 ${(cfg.incentive * 100).toFixed(0)}%` : ''}`
+                    : `$${cfg.cost.toFixed(2)}/contact · wins back ${(cfg.effectiveness * 100).toFixed(0)}%${cfg.incentive ? ` · ${(cfg.incentive * 100).toFixed(0)}% incentive` : ''}`}
                 </span>
-              </div>
-              <div className="text-xs" style={{ color: 'var(--muted)' }}>
-                {actionHint(a, zh)}
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div>
-                  <div style={{ color: 'var(--muted)' }}>{zh ? '人数' : 'Attempts'}</div>
-                  <div className="font-num font-bold text-sm">{fmtInt(v.contacts)}</div>
-                  <div className="font-num" style={{ color: 'var(--muted)' }}>{zh ? `每天 ${v.per_day}` : `${v.per_day}/day`}</div>
-                </div>
-                <div>
-                  <div style={{ color: 'var(--muted)' }}>{zh ? '平均概率' : 'Avg chance'}</div>
-                  <div className="font-num font-bold text-sm">{v.avg_chance == null ? '—' : fmtPct(v.avg_chance, 0)}</div>
-                  <div className="font-num" style={{ color: 'var(--muted)' }}>{v.min_chance == null ? '' : `≥ ${fmtPct(v.min_chance, 0)}`}</div>
-                </div>
-                <div>
-                  <div style={{ color: 'var(--muted)' }}>{zh ? '预计挽回' : 'Expected'}</div>
-                  <div className="font-num font-bold text-sm">{fmtInt(v.expected_bookings)}</div>
-                  <div className="font-num" style={{ color: 'var(--muted)' }}>{fmtCurrency(v.expected_gain, cur)}</div>
-                </div>
-              </div>
-              <div className="text-[11px] border-t pt-2" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
-                {zh
-                  ? `每次成本 $${cfg.cost.toFixed(2)} · 挽回购买意向的 ${(cfg.effectiveness * 100).toFixed(0)}%${cfg.incentive ? ` · 让利 ${(cfg.incentive * 100).toFixed(0)}%` : ''} · ${cfg.source === 'assumption' ? '假设值' : cfg.source}`
-                  : `$${cfg.cost.toFixed(2)} per contact · wins back ${(cfg.effectiveness * 100).toFixed(0)}% of buying intent${cfg.incentive ? ` · ${(cfg.incentive * 100).toFixed(0)}% incentive` : ''} · ${cfg.source}`}
+                <span className="pill" style={{ backgroundColor: cfg.source === 'assumption' ? 'var(--warn-soft)' : 'var(--good-soft)', color: cfg.source === 'assumption' ? 'var(--warn)' : 'var(--good)' }}>
+                  {cfg.source === 'assumption' ? (zh ? '假设' : 'assumed') : zh ? '实测' : 'measured'}
+                </span>
               </div>
             </SpotlightCard>
           );
@@ -362,8 +386,7 @@ export const TodayPage: React.FC = () => {
                     </span>
                     <button
                       type="button"
-                      className="rounded-md border p-1 cursor-pointer"
-                      style={{ borderColor: 'var(--line)' }}
+                      className="btn-ghost rounded-md p-1 cursor-pointer"
                       title={zh ? '复制' : 'Copy'}
                       onClick={() => navigator.clipboard?.writeText(`${m.subject}\n\n${m.body}`).then(() => showToast(zh ? '已复制' : 'Copied'))}
                     >
@@ -424,8 +447,7 @@ export const TodayPage: React.FC = () => {
               type="button"
               onClick={() => createCampaign(false)}
               disabled={busy === 'camp'}
-              className="flex items-center gap-1.5 rounded-lg border px-3 py-2 font-semibold cursor-pointer disabled:opacity-50"
-              style={{ borderColor: 'var(--line)' }}
+              className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               {zh ? '提交负责人审批' : 'Submit for approval'}
@@ -435,8 +457,7 @@ export const TodayPage: React.FC = () => {
                 type="button"
                 onClick={() => createCampaign(true)}
                 disabled={busy === 'camp'}
-                className="flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold cursor-pointer disabled:opacity-50"
-                style={{ backgroundColor: 'var(--signal)', color: 'var(--signal-ink)' }}
+                className="btn-primary flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold cursor-pointer disabled:opacity-50"
               >
                 <Play className="w-3.5 h-3.5" />
                 {zh ? '批准并开始' : 'Approve & start'}
@@ -472,13 +493,13 @@ export const TodayPage: React.FC = () => {
             {filter && <span className="ml-2 text-xs font-normal" style={{ color: ACTION_COLOR[filter as keyof typeof ACTION_COLOR] }}>· {actionLabel(filter, zh)}</span>}
           </h3>
           <div className="flex items-center gap-2 text-xs">
-            <button type="button" disabled={start === 0} onClick={() => setStart(Math.max(0, start - PAGE))} className="rounded-md border px-2 py-1 cursor-pointer disabled:opacity-40" style={{ borderColor: 'var(--line)' }}>
+            <button type="button" disabled={start === 0} onClick={() => setStart(Math.max(0, start - PAGE))} className="btn-ghost rounded-md px-2 py-1 cursor-pointer disabled:opacity-40">
               ←
             </button>
             <span className="font-num" style={{ color: 'var(--muted)' }}>
               {fmtInt(start + 1)}–{fmtInt(Math.min(start + PAGE, plan.total_rows))} / {fmtInt(plan.total_rows)}
             </span>
-            <button type="button" disabled={start + PAGE >= plan.total_rows} onClick={() => setStart(start + PAGE)} className="rounded-md border px-2 py-1 cursor-pointer disabled:opacity-40" style={{ borderColor: 'var(--line)' }}>
+            <button type="button" disabled={start + PAGE >= plan.total_rows} onClick={() => setStart(start + PAGE)} className="btn-ghost rounded-md px-2 py-1 cursor-pointer disabled:opacity-40">
               →
             </button>
           </div>
@@ -545,16 +566,16 @@ export const TodayPage: React.FC = () => {
             {zh ? '给新的未完成预订打分' : 'Score new open attempts'}
           </h3>
           <div className="flex flex-wrap gap-2 text-xs">
-            <label className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold cursor-pointer" style={{ borderColor: 'var(--line)' }}>
+            <label className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
               <FileUp className="w-3.5 h-3.5" />
               {zh ? '上传 CSV' : 'Upload CSV'}
               <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => scoreFile(e.target.files?.[0] || null)} />
             </label>
-            <button type="button" onClick={() => scoreFile(null, true)} disabled={busy === 'score'} className="rounded-lg border px-3 py-1.5 font-semibold cursor-pointer disabled:opacity-50" style={{ borderColor: 'var(--line)' }}>
+            <button type="button" onClick={() => scoreFile(null, true)} disabled={busy === 'score'} className="btn-ghost rounded-lg px-3 py-1.5 font-semibold cursor-pointer disabled:opacity-50">
               {zh ? '用示例文件试试' : 'Try the sample file'}
             </button>
             {scored && (
-              <button type="button" onClick={exportScored} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer" style={{ backgroundColor: 'var(--signal)', color: 'var(--signal-ink)' }}>
+              <button type="button" onClick={exportScored} className="btn-primary flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
                 <Download className="w-3.5 h-3.5" />
                 {zh ? '下载打分结果' : 'Download scored list'}
               </button>

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, Cpu, Download, Play, Upload } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { ModelTrust } from '../components/ModelTrust';
+import { PageHeader } from '../components/PageHeader';
 import { RadialGauge, SpotlightCard } from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
 import { fmtInt, fmtPct } from '../utils/format';
@@ -90,14 +91,23 @@ export const ModelStudioPage: React.FC = () => {
   const maxDrv = drivers.length ? drivers[0].mean_abs_effect || 0.01 : 0.01;
 
   return (
-    <div className="space-y-6">
+    <div className="page-in space-y-6">
+      <PageHeader
+        eyebrow={zh ? '步骤 4 · 预测模型' : 'Step 4 · Prediction model'}
+        title={zh ? '模型工作台' : 'Model studio'}
+        subtitle={
+          zh
+            ? '随机森林预测每次预订尝试会不会出票。这里看它在留出数据上的表现、重新训练、上传或切换模型，并检查概率是否可信。'
+            : 'The random forest predicts whether each booking attempt ends in a booking. See how it does on held-out data, retrain, upload or switch models, and check that its chances can be trusted.'
+        }
+      />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Benchmark + Animated Decile Lift Chart */}
         <SpotlightCard className="lg:col-span-7 p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <span className="text-xs font-medium text-[var(--muted)]">
-                {zh ? '步骤 4 · 预测模型' : 'Step 4 · Prediction model'}
+                {zh ? '留出集检验' : 'Hold-out test'}
               </span>
               <h2 className="font-display text-xl font-extrabold mt-0.5">
                 {zh ? '模型预测性能对比 (20% 留出集验证)' : 'Model Hold-Out Benchmark'}

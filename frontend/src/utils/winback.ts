@@ -5,9 +5,15 @@ export type ActionKey = 'agent_call' | 'price_lock' | 'reminder';
 export const ACTION_ORDER: ActionKey[] = ['agent_call', 'price_lock', 'reminder'];
 
 export const ACTION_COLOR: Record<ActionKey, string> = {
-  agent_call: 'var(--info)',
-  price_lock: 'var(--warn)',
-  reminder: 'var(--good)',
+  agent_call: '#6a4bff',
+  price_lock: '#e08600',
+  reminder: '#0c9aa8',
+};
+
+export const ACTION_SOFT: Record<ActionKey, string> = {
+  agent_call: 'rgba(106, 75, 255, 0.12)',
+  price_lock: 'rgba(224, 134, 0, 0.13)',
+  reminder: 'rgba(12, 154, 168, 0.12)',
 };
 
 export function actionLabel(a: string, zh: boolean): string {

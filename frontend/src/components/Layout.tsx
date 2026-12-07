@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React from 'react';
+import { motion } from 'framer-motion';
 import {
   BarChart3,
   Bot,
@@ -14,16 +14,20 @@ import {
   Moon,
   Plane,
   Settings,
-  ShieldCheck,
   Sparkles,
   Sun,
   Target,
   Upload,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
-import { CursorGlow } from './MotionPrimitives';
 import { NavTab, useApp } from '../context/AppContext';
 import { fmtInt, fmtPct } from '../utils/format';
+
+const ROLE_GRAD: Record<string, string> = {
+  analyst: 'linear-gradient(135deg, #4f7bff, #3456f3)',
+  approver: 'linear-gradient(135deg, #9b5cff, #6a4bff)',
+  admin: 'linear-gradient(135deg, #16c6b8, #0e9e93)',
+};
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
@@ -46,21 +50,23 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   } = useApp();
 
   const zh = lang === 'zh';
-  const [hoveredNav, setHoveredNav] = useState<NavTab | null>(null);
   const activeDs = datasets.find((d) => d.is_active) || datasets[0] || null;
+  const role = workspace?.role || 'analyst';
+  const roleLabel = (r: string) =>
+    zh ? ({ analyst: '分析师', approver: '负责人', admin: '管理员' } as Record<string, string>)[r] || r : ({ analyst: 'Analyst', approver: 'Approver', admin: 'Admin' } as Record<string, string>)[r] || r;
 
-  const navItems: Array<{ key: NavTab; label: string; icon: React.ReactNode; color: string; group: string }> = [
-    { key: 'today', label: t('navToday'), icon: <ListChecks className="w-4 h-4" />, color: 'var(--accent)', group: t('navGroupDaily') },
-    { key: 'explain', label: t('navExplain'), icon: <Gauge className="w-4 h-4" />, color: 'var(--accent)', group: t('navGroupDaily') },
-    { key: 'campaigns', label: t('navCampaigns'), icon: <Target className="w-4 h-4" />, color: 'var(--good)', group: t('navGroupDaily') },
-    { key: 'model', label: t('navModel'), icon: <Cpu className="w-4 h-4" />, color: 'var(--accent)', group: t('navGroupModel') },
-    { key: 'check', label: t('navCheck'), icon: <Database className="w-4 h-4" />, color: 'var(--muted)', group: t('navGroupModel') },
-    { key: 'week', label: t('navWeek'), icon: <Sparkles className="w-4 h-4" />, color: 'var(--muted)', group: t('navGroupInsights') },
-    { key: 'compare', label: t('navCompare'), icon: <BarChart3 className="w-4 h-4" />, color: 'var(--muted)', group: t('navGroupInsights') },
-    { key: 'lab', label: t('navLab'), icon: <FlaskConical className="w-4 h-4" />, color: 'var(--good)', group: t('navGroupInsights') },
-    { key: 'copilot', label: t('navCopilot'), icon: <Bot className="w-4 h-4" />, color: 'var(--warn)', group: t('navGroupInsights') },
-    { key: 'pilot', label: t('navPilot'), icon: <ClipboardCheck className="w-4 h-4" />, color: 'var(--good)', group: t('navGroupBusiness') },
-    { key: 'settings', label: t('navSettings'), icon: <Settings className="w-4 h-4" />, color: 'var(--accent)', group: t('navGroupBusiness') },
+  const navItems: Array<{ key: NavTab; label: string; icon: React.ReactNode; group: string }> = [
+    { key: 'today', label: t('navToday'), icon: <ListChecks className="w-[18px] h-[18px]" />, group: t('navGroupDaily') },
+    { key: 'explain', label: t('navExplain'), icon: <Gauge className="w-[18px] h-[18px]" />, group: t('navGroupDaily') },
+    { key: 'campaigns', label: t('navCampaigns'), icon: <Target className="w-[18px] h-[18px]" />, group: t('navGroupDaily') },
+    { key: 'model', label: t('navModel'), icon: <Cpu className="w-[18px] h-[18px]" />, group: t('navGroupModel') },
+    { key: 'check', label: t('navCheck'), icon: <Database className="w-[18px] h-[18px]" />, group: t('navGroupModel') },
+    { key: 'week', label: t('navWeek'), icon: <Sparkles className="w-[18px] h-[18px]" />, group: t('navGroupInsights') },
+    { key: 'compare', label: t('navCompare'), icon: <BarChart3 className="w-[18px] h-[18px]" />, group: t('navGroupInsights') },
+    { key: 'lab', label: t('navLab'), icon: <FlaskConical className="w-[18px] h-[18px]" />, group: t('navGroupInsights') },
+    { key: 'copilot', label: t('navCopilot'), icon: <Bot className="w-[18px] h-[18px]" />, group: t('navGroupInsights') },
+    { key: 'pilot', label: t('navPilot'), icon: <ClipboardCheck className="w-[18px] h-[18px]" />, group: t('navGroupBusiness') },
+    { key: 'settings', label: t('navSettings'), icon: <Settings className="w-[18px] h-[18px]" />, group: t('navGroupBusiness') },
   ];
 
   const handleActivateSnapshot = async (id: number) => {
@@ -68,227 +74,180 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     await refreshWorkspaceAndDatasets();
   };
 
-  const roleStyle =
-    'var(--accent)';
-
   return (
     <div className="relative min-h-screen flex flex-col md:flex-row">
-      {/* Persistent Ambient Aurora Mesh + Spring Cursor Halo */}
-      <div className="aurora-bg">
-        <div className="aurora-orb-1" />
-        <div className="aurora-orb-2" />
-        <div className="aurora-orb-3" />
-      </div>
-      <CursorGlow />
-
-      {/* Left Frosted Glass SaaS Sidebar */}
+      {/* Floating sidebar */}
       <aside
-        className="no-print w-full md:w-[276px] shrink-0 border-b md:border-b-0 md:border-r flex flex-col justify-between backdrop-blur-2xl z-20"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
+        className="no-print md:sticky md:top-3 m-3 md:mr-0 md:w-[256px] md:h-[calc(100vh-24px)] shrink-0 rounded-[24px] border flex flex-col z-20 backdrop-blur-xl"
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--surface-solid) 78%, transparent)',
+          borderColor: 'color-mix(in srgb, var(--ink) 6%, transparent)',
+          boxShadow: 'var(--card-hover-shadow)',
+        }}
       >
-        <div className="p-4 space-y-4">
-          {/* Brand Header */}
-          <div className="group flex items-center gap-3 px-1 cursor-pointer" onClick={() => setActiveTab('today')}>
-            <motion.div
-              whileHover={{ rotate: 14, scale: 1.1 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-              className="brand-mark w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-            >
-              <Plane className="w-5 h-5" />
-            </motion.div>
-            <div className="min-w-0">
-              <div className="font-display font-extrabold text-base leading-tight truncate flex items-center gap-1.5">
-                <span>FlightPulse</span>
-                <span className="brand-ai">AI</span>
-              </div>
-              <div className="text-[11px] truncate" style={{ color: 'var(--muted)' }}>
-                {t('brandSub')}
-              </div>
-            </div>
-          </div>
-
-          {/* Workspace: one line */}
-          {workspaces.length > 0 && (
-            <label className="flex items-center gap-2 px-1 text-xs">
-              <span className="shrink-0" style={{ color: 'var(--muted)' }}>
-                {zh ? '工作空间' : 'Workspace'}
+        <div className="px-5 pt-5 pb-2">
+          <button type="button" className="group flex items-center gap-2.5 cursor-pointer" onClick={() => setActiveTab('today')}>
+            <span className="brand-mark w-9 h-9 rounded-xl flex items-center justify-center transition-transform duration-500 group-hover:-rotate-12">
+              <Plane className="w-[18px] h-[18px]" />
+            </span>
+            <span className="text-left">
+              <span className="flex items-center gap-1.5 font-display font-bold text-[18px] leading-none">
+                FlightPulse <span className="brand-ai">AI</span>
               </span>
-              <select
-                value={workspace?.id || ''}
-                onChange={(e) => switchWorkspace(Number(e.target.value))}
-                className="min-w-0 flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold cursor-pointer"
-                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)', color: 'var(--ink)' }}
-              >
-                {workspaces.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <span className="block text-[11px] mt-1" style={{ color: 'var(--muted)' }}>
+                {t('brandSub')}
+              </span>
+            </span>
+          </button>
+          {workspaces.length > 1 && (
+            <select
+              value={workspace?.id || ''}
+              onChange={(e) => switchWorkspace(Number(e.target.value))}
+              className="mt-4 w-full rounded-xl border px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
+              style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)', color: 'var(--ink)' }}
+              aria-label={zh ? '工作空间' : 'Workspace'}
+            >
+              {workspaces.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
           )}
+        </div>
 
-          {/* Animated Navigation Menu with Gliding Hover Highlight */}
-          <nav
-            className="flex flex-wrap md:flex-col gap-1"
-            onMouseLeave={() => setHoveredNav(null)}
-          >
-            {navItems.map((item, navIdx) => {
-              const active = activeTab === item.key;
-              const firstOfGroup = navIdx === 0 || navItems[navIdx - 1].group !== item.group;
-              const isHov = hoveredNav === item.key;
-              const numbered = /^(\d+)\s*·\s*(.+)$/.exec(item.label);
-              const stepNo = numbered ? numbered[1] : '';
-              const navText = numbered ? numbered[2] : item.label;
-              return (
-                <React.Fragment key={item.key}>
-                {firstOfGroup && (
-                  <div className="hidden md:block w-full px-3 pt-2.5 pb-0.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
+        <nav className="flex-1 overflow-y-auto px-3 pb-3 flex flex-wrap md:flex-col md:flex-nowrap gap-0.5">
+          {navItems.map((item, i) => {
+            const active = activeTab === item.key;
+            const first = i === 0 || navItems[i - 1].group !== item.group;
+            const m = /^(\d+)\s*·\s*(.+)$/.exec(item.label);
+            const step = m ? m[1] : '';
+            const text = m ? m[2] : item.label;
+            return (
+              <React.Fragment key={item.key}>
+                {first && (
+                  <div className="hidden md:block w-full px-3 pt-4 pb-1.5 text-[11.5px] font-semibold" style={{ color: 'var(--subtle)' }}>
                     {item.group}
                   </div>
                 )}
                 <button
                   type="button"
-                  onMouseEnter={() => setHoveredNav(item.key)}
                   onClick={() => setActiveTab(item.key)}
                   aria-current={active ? 'page' : undefined}
-                  className="group relative isolate flex items-center gap-3 rounded-xl px-3 py-[7px] text-left text-xs sm:text-[13px] transition cursor-pointer"
-                  style={{
-                    color: active || isHov ? 'var(--ink)' : 'var(--muted)',
-                    fontWeight: active ? 700 : 500,
-                  }}
+                  className="group relative isolate flex items-center gap-3 rounded-xl px-3 py-[8px] text-left text-[13.5px] cursor-pointer"
+                  style={{ color: active ? 'var(--accent-d)' : 'var(--muted)', fontWeight: active ? 650 : 500 }}
                 >
-                  <AnimatePresence>
-                    {isHov && !active && (
-                      <motion.div
-                        layoutId="sidebarHoverPill"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                        className="absolute inset-0 rounded-xl -z-10"
-                        style={{ backgroundColor: 'var(--surface-2)' }}
-                      />
-                    )}
-                  </AnimatePresence>
                   {active && (
-                    <motion.div
-                      layoutId="sidebarActivePill"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-xl -z-10 border"
-                      style={{ background: 'var(--surface-2)', borderColor: 'var(--line)', boxShadow: 'inset 3px 0 0 var(--signal)' }}
+                    <motion.span
+                      layoutId="navActive"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 -z-10 rounded-xl"
+                      style={{ background: 'var(--grad-soft)', boxShadow: 'inset 0 0 0 1px rgba(52, 86, 243, 0.14), 0 6px 16px -10px rgba(52, 86, 243, 0.55)' }}
                     />
                   )}
                   <span
-                    className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors duration-200"
-                    style={{
-                      backgroundColor: active ? 'var(--signal)' : 'transparent',
-                      color: active ? 'var(--signal-ink)' : isHov ? 'var(--ink)' : 'var(--muted)',
-                    }}
+                    className="shrink-0 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:-rotate-6"
+                    style={{ color: active ? 'var(--accent)' : 'var(--subtle)' }}
                   >
                     {item.icon}
                   </span>
-                  <span className="flex-1 truncate">{navText}</span>
-                  <span className="w-4 text-right font-num text-[11px] shrink-0" style={{ color: 'var(--muted)' }}>
-                    {stepNo}
-                  </span>
-                </button>
-                </React.Fragment>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Bottom Role Switcher & User Card */}
-        <div className="hidden md:block p-4 border-t space-y-3" style={{ borderColor: 'var(--line)' }}>
-          {user?.is_demo && (
-            <div className="space-y-1.5">
-              <div className="text-xs flex items-center gap-1.5" style={{ color: 'var(--muted)' }}>
-                <ShieldCheck className="w-3.5 h-3.5" />
-                {t('quickRoleSwitch')}
-              </div>
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl border" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}>
-                {(['analyst', 'approver', 'admin'] as const).map((r) => {
-                  const isCurr = workspace?.role === r;
-                  return (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => switchDemoRole(r)}
-                      aria-pressed={isCurr}
-                      className="relative isolate rounded-lg py-1 text-[11px] font-semibold capitalize cursor-pointer transition"
-                      style={{ color: isCurr ? 'var(--accent-ink)' : 'var(--muted)' }}
+                  <span className="flex-1 truncate group-hover:text-[var(--ink)]">{text}</span>
+                  {step && (
+                    <span
+                      className="w-5 h-5 rounded-full text-[10.5px] font-bold flex items-center justify-center shrink-0"
+                      style={{ background: active ? 'var(--grad)' : 'var(--surface-2)', color: active ? '#fff' : 'var(--subtle)' }}
                     >
-                      {isCurr && (
-                        <motion.div
-                          layoutId="roleActivePill"
-                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-lg -z-10"
-                          style={{ background: roleStyle }}
-                        />
-                      )}
-                      {r}
-                    </button>
-                  );
-                })}
-              </div>
+                      {step}
+                    </span>
+                  )}
+                </button>
+              </React.Fragment>
+            );
+          })}
+        </nav>
+
+        <div className="hidden md:block p-3 border-t space-y-2.5" style={{ borderColor: 'var(--line)' }}>
+          {user?.is_demo && (
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl" style={{ backgroundColor: 'var(--surface-2)' }}>
+              {(['analyst', 'approver', 'admin'] as const).map((r) => {
+                const cur = role === r;
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => switchDemoRole(r)}
+                    aria-pressed={cur}
+                    className="relative isolate rounded-lg py-1 text-[11px] font-semibold cursor-pointer"
+                    style={{ color: cur ? 'var(--ink)' : 'var(--muted)' }}
+                  >
+                    {cur && (
+                      <motion.span
+                        layoutId="roleActive"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 -z-10 rounded-lg"
+                        style={{ backgroundColor: 'var(--surface-solid)', boxShadow: 'var(--card-shadow), 0 1px 4px rgba(13,20,38,0.08)' }}
+                      />
+                    )}
+                    {roleLabel(r)}
+                  </button>
+                );
+              })}
             </div>
           )}
-
-          <div className="flex items-center justify-between gap-2 text-xs pt-1">
+          <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center font-display font-bold text-xs text-[var(--signal-ink)] bg-[var(--signal)] shrink-0"
+              <span
+                className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
+                style={{ background: ROLE_GRAD[role], boxShadow: '0 0 0 3px var(--surface-solid), 0 4px 10px -4px rgba(13,20,38,0.4)' }}
               >
-                {(user?.full_name || 'U').slice(0, 1)}
-              </div>
-              <div className="min-w-0">
-                <div className="font-bold truncate">{user?.full_name}</div>
-                <div className="text-[11px] truncate" style={{ color: 'var(--muted)' }}>
-                  {user?.title}
-                </div>
-              </div>
+                {(user?.full_name || 'U')
+                  .split(' ')
+                  .map((s) => s[0])
+                  .join('')
+                  .slice(0, 2)}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold truncate">{user?.full_name}</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--muted)' }}>
+                  {roleLabel(role)} · {user?.title}
+                </span>
+              </span>
             </div>
             <button
               type="button"
               onClick={logout}
               title={t('signOut')}
-              className="rounded-lg border p-1.5 hover:border-[var(--bad)] hover:text-[var(--bad)] transition cursor-pointer"
-              style={{ borderColor: 'var(--line)' }}
+              aria-label={t('signOut')}
+              className="rounded-lg p-1.5 cursor-pointer transition hover:bg-[var(--surface-2)]"
+              style={{ color: 'var(--muted)' }}
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Main Content Shell */}
+      {/* Main */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Frosted Top Utility Header */}
-        <header
-          className="no-print sticky top-0 z-10 border-b px-4 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3 backdrop-blur-xl"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--line)' }}
-        >
-          <div>
-            <div className="text-xs" style={{ color: 'var(--muted)' }}>
-              {workspace?.name}
-            </div>
-            <h1 className="font-display text-lg sm:text-xl font-extrabold mt-0.5">{t('mainTitle')}</h1>
+        <header className="no-print px-4 sm:px-8 pt-5 pb-1 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[12.5px]" style={{ color: 'var(--muted)' }}>
+            <span className="demo-dot" />
+            {user?.is_demo
+              ? zh
+                ? `演示环境 · 英航公开样本数据 · ${user?.full_name}（${roleLabel(role)}）`
+                : `Demo environment · public British Airways sample · ${user?.full_name} (${roleLabel(role)})`
+              : `${workspace?.name} · ${user?.full_name} (${roleLabel(role)})`}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {datasets.length > 0 && (
-              <div
-                className="flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs"
-                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}
-              >
-                <Database className="w-3.5 h-3.5 shrink-0 text-[var(--ink)]" />
+              <label className="btn-ghost flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs cursor-pointer">
+                <Database className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
                 <select
-                  aria-label="Active dataset snapshot"
+                  aria-label={zh ? '当前数据' : 'Active dataset'}
                   value={activeDs?.id || ''}
                   onChange={(e) => handleActivateSnapshot(Number(e.target.value))}
-                  className="bg-transparent font-semibold max-w-[230px] truncate outline-none cursor-pointer"
-                  style={{ color: 'var(--ink)' }}
+                  className="bg-transparent font-semibold max-w-[230px] truncate outline-none cursor-pointer border-0 p-0"
+                  style={{ color: 'var(--ink)', boxShadow: 'none' }}
                 >
                   {datasets.map((d) => (
                     <option key={d.id} value={d.id} style={{ backgroundColor: 'var(--surface-solid)', color: 'var(--ink)' }}>
@@ -296,51 +255,33 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     </option>
                   ))}
                 </select>
-              </div>
+              </label>
             )}
-
-            <button
-              type="button"
-              onClick={() => setUploadModalOpen(true)}
-              className="btn-aurora inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
-            >
+            <button type="button" onClick={() => setUploadModalOpen(true)} className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer">
               <Upload className="w-3.5 h-3.5" />
               {t('uploadCsv')}
             </button>
-
-            <button
-              type="button"
-              onClick={() => setLang(lang === 'en' ? 'zh' : 'en')}
-              className="glass-card inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer hover:border-[var(--accent)]"
-            >
+            <button type="button" onClick={() => setLang(lang === 'en' ? 'zh' : 'en')} className="btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer">
               <Globe className="w-3.5 h-3.5" />
               {lang === 'en' ? '中文' : 'EN'}
             </button>
-
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={zh ? '切换浅色 / 深色' : 'Switch light / dark'}
-              className="glass-card rounded-xl p-2 cursor-pointer hover:border-[var(--accent)]"
               title={zh ? '切换浅色 / 深色' : 'Switch light / dark'}
+              className="btn-ghost rounded-xl p-2 cursor-pointer"
             >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
             </button>
           </div>
         </header>
 
-        {/* Animated Page Container */}
-        <main className="flex-1 p-4 sm:p-7 max-w-[1400px] w-full mx-auto">{children}</main>
+        <main className="flex-1 px-4 sm:px-8 pt-4 pb-8 max-w-[1400px] w-full">{children}</main>
 
-        {/* Footer Guardrail */}
-        <footer
-          className="border-t px-4 sm:px-7 py-3.5 text-xs backdrop-blur-md"
-          style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}
-        >
-          <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2">
-            <span>{t('footerGuardrail')}</span>
-            <span className="font-num">FlightPulse AI v2.0</span>
-          </div>
+        <footer className="no-print px-4 sm:px-8 pb-5 text-[11.5px] flex flex-wrap justify-between gap-2" style={{ color: 'var(--subtle)' }}>
+          <span>{t('footerGuardrail')}</span>
+          <span>FlightPulse AI · v3.0</span>
         </footer>
       </div>
     </div>

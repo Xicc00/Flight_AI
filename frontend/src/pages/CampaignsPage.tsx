@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Download, FlaskConical, GraduationCap, Save, XCircle } from 'lucide-react';
 import { apiFetch, apiFetchText } from '../api/client';
 import { SpotlightCard } from '../components/MotionPrimitives';
+import { PageHeader } from '../components/PageHeader';
 import { useApp } from '../context/AppContext';
 import { fmtCurrency, fmtInt, fmtPct, fmtPval } from '../utils/format';
 import { ACTION_COLOR, ACTION_ORDER, actionLabel, pts } from '../utils/winback';
@@ -121,18 +122,16 @@ export const CampaignsPage: React.FC = () => {
     setForms((prev) => ({ ...prev, [cid]: { ...(prev[cid] || {}), [a]: { ...((prev[cid] || {})[a] || { cb: '', hb: '' }), [k]: v.replace(/\D/g, '') } } }));
 
   return (
-    <div className="space-y-6">
-      <SpotlightCard className="p-6 space-y-2">
-        <span className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
-          {zh ? '步骤 3 · 执行与验证' : 'Step 3 · Act & prove'}
-        </span>
-        <h2 className="font-display text-xl font-extrabold">{zh ? '跟进真的多带来订单了吗？' : 'Did the follow-up really bring more bookings?'}</h2>
-        <p className="text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-          {zh
-            ? '每次活动都会随机留出一小部分人不联系（对照组）。活动结束后，比较"联系了的人"和"没联系的人"的出票率：差值才是跟进真正带来的效果。测出来的挽回比例可以替换掉一开始的假设，下次的名单就更准。'
-            : 'Every campaign holds out a random few who are not contacted. Afterwards, the booking rate of the contacted group minus that of the hold-out is the real effect of the follow-up. The measured win-back rates can replace the starting assumptions, so the next list is more accurate.'}
-        </p>
-      </SpotlightCard>
+    <div className="page-in space-y-6">
+      <PageHeader
+        eyebrow={zh ? '步骤 3 · 执行与验证' : 'Step 3 · Act & prove'}
+        title={zh ? '挽回活动与效果验证' : 'Campaigns & proof'}
+        subtitle={
+          zh
+            ? '每次活动随机留出一小部分人不联系（对照组）。结束后，"联系了的人"减去"没联系的人"的出票率，才是跟进真正带来的效果；测出来的挽回比例会替换一开始的假设。'
+            : 'Every campaign holds out a random few who are not contacted. Afterwards, the contacted group’s booking rate minus the hold-out’s is the real effect, and the measured win-back rates replace the starting assumptions.'
+        }
+      />
 
       {/* Assumptions */}
       {draft && (
@@ -187,7 +186,7 @@ export const CampaignsPage: React.FC = () => {
               <input type="number" step={0.01} min={0.05} max={0.5} disabled={!isAdmin} value={draft.holdout_pct} onChange={(e) => setDraft((d: any) => ({ ...d, holdout_pct: e.target.value }))} className={inputCls} style={inputStyle} />
             </label>
             {isAdmin ? (
-              <button type="button" onClick={saveEcon} disabled={busy === 'econ'} className="flex items-center gap-1.5 rounded-lg border px-3 py-2 font-semibold cursor-pointer disabled:opacity-50" style={{ borderColor: 'var(--line)' }}>
+              <button type="button" onClick={saveEcon} disabled={busy === 'econ'} className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold cursor-pointer disabled:opacity-50">
                 <Save className="w-3.5 h-3.5" />
                 {zh ? '保存' : 'Save'}
               </button>
@@ -237,24 +236,24 @@ export const CampaignsPage: React.FC = () => {
               <div className="flex flex-wrap gap-2 text-xs">
                 {c.status === 'Pending approval' && canApprove && (
                   <>
-                    <button type="button" onClick={() => decide(c, 'approve')} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer" style={{ backgroundColor: 'var(--signal)', color: 'var(--signal-ink)' }}>
+                    <button type="button" onClick={() => decide(c, 'approve')} className="btn-primary flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       {zh ? '批准' : 'Approve'}
                     </button>
-                    <button type="button" onClick={() => decide(c, 'reject')} className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold cursor-pointer" style={{ borderColor: 'var(--line)' }}>
+                    <button type="button" onClick={() => decide(c, 'reject')} className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
                       <XCircle className="w-3.5 h-3.5" />
                       {zh ? '拒绝' : 'Reject'}
                     </button>
                   </>
                 )}
                 {c.has_list && (
-                  <button type="button" onClick={() => exportCsv(c)} className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold cursor-pointer" style={{ borderColor: 'var(--line)' }}>
+                  <button type="button" onClick={() => exportCsv(c)} className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
                     <Download className="w-3.5 h-3.5" />
                     {zh ? '下载名单（含对照组和文案）' : 'Download list (with hold-out & messages)'}
                   </button>
                 )}
                 {m && isAdmin && !c.is_demo && (
-                  <button type="button" onClick={() => learn(c)} className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold cursor-pointer" style={{ borderColor: 'var(--line)' }}>
+                  <button type="button" onClick={() => learn(c)} className="btn-ghost flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold cursor-pointer">
                     <GraduationCap className="w-3.5 h-3.5" />
                     {zh ? '用实测比例替换假设' : 'Use measured rates'}
                   </button>
@@ -334,7 +333,7 @@ export const CampaignsPage: React.FC = () => {
             </div>
 
             {c.status === 'Running' && canApprove && !m && (
-              <button type="button" onClick={() => submitResults(c)} disabled={busy === `r${c.id}`} className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50" style={{ backgroundColor: 'var(--signal)', color: 'var(--signal-ink)' }}>
+              <button type="button" onClick={() => submitResults(c)} disabled={busy === `r${c.id}`} className="btn-primary flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50">
                 <FlaskConical className="w-3.5 h-3.5" />
                 {zh ? '记录结果并计算效果' : 'Record results and measure the effect'}
               </button>
