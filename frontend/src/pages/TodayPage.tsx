@@ -245,7 +245,7 @@ export const TodayPage: React.FC = () => {
             {zh ? '预计每天' : 'Expected per day'}
           </div>
           <div className="font-display text-xl font-bold font-num">
-            +{s.expected_bookings_per_day} {zh ? '单' : 'bookings'} · {fmtCurrency(s.expected_gain / Math.max(1, s.days), cur)}
+            +{Number(s.expected_bookings_per_day).toFixed(0)} {zh ? '单' : 'bookings'} · +{fmtCurrency(s.expected_gain / Math.max(1, s.days), cur)}
           </div>
         </div>
       </div>

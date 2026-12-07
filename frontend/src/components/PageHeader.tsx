@@ -8,18 +8,18 @@ export const PageHeader: React.FC<{
   actions?: React.ReactNode;
   children?: React.ReactNode;
 }> = ({ eyebrow, title, subtitle, actions, children }) => (
-  <div className="flex flex-wrap items-end justify-between gap-4 pb-1">
-    <div className="min-w-0 max-w-4xl space-y-1.5">
+  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-1">
+    <div className="min-w-0 flex-1 space-y-1.5">
       {eyebrow && <div className="eyebrow">{eyebrow}</div>}
       <h1 className="font-display text-[30px] sm:text-[36px] font-bold leading-[1.1] tracking-[-0.035em]">{title}</h1>
       {subtitle && (
-        <p className="text-[15px] leading-relaxed" style={{ color: 'var(--muted)' }}>
+        <p className="text-[15px] leading-relaxed max-w-4xl" style={{ color: 'var(--muted)' }}>
           {subtitle}
         </p>
       )}
       {children}
     </div>
-    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
   </div>
 );
 

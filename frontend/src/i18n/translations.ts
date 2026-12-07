@@ -4,7 +4,7 @@ export const UI_TEXT: Record<Lang, Record<string, string>> = {
   en: {
     brandSub: 'Booking prediction & win-back',
     navToday: '1 · Win-back list',
-    navExplain: '2 · Booking chance & reasons',
+    navExplain: '2 · Chance & reasons',
     navCampaigns: '3 · Campaigns & proof',
     navModel: '4 · Model studio',
     navCheck: '5 · Data check',
@@ -12,7 +12,7 @@ export const UI_TEXT: Record<Lang, Record<string, string>> = {
     navCompare: 'Segment explorer',
     navLab: 'Checkout A/B tests',
     navCopilot: 'AI analyst',
-    navPilot: 'Pilot metrics & model health',
+    navPilot: 'Pilot metrics',
     navSettings: 'Workspace & AI',
     navGroupDaily: 'Daily win-back',
     navGroupModel: 'Model & data',

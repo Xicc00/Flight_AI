@@ -282,7 +282,7 @@ export const LoginPage: React.FC = () => {
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-[14.5px] font-semibold">{r.title}</span>
-                  <span className="block text-xs truncate" style={{ color: 'var(--muted)' }}>
+                  <span className="block text-xs" style={{ color: 'var(--muted)' }}>
                     {r.who} · {r.can}
                   </span>
                 </span>
