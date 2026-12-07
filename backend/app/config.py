@@ -109,6 +109,9 @@ class Settings:
     LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "gemini")
     LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "")
+    # How long Gemini 4 models think before answering: low | medium | high | xhigh (Google's default is high).
+    # The copilot's questions are look-ups, so low keeps answers fast; raise it for harder questions.
+    GEMINI_THINKING_LEVEL: str = os.getenv("GEMINI_THINKING_LEVEL", "low")
     LLM_BASE_URL: str = os.getenv("LLM_BASE_URL", "")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")

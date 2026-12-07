@@ -28,7 +28,7 @@ from .analytics_engine import (
 from .ml_engine import compute_segment_drivers
 
 DEFAULT_MODELS = {
-    "gemini": "gemini-flash-latest",
+    "gemini": "gemini-4-hydrogen",
     "openai": "gpt-4o-mini",
     "anthropic": "claude-sonnet-5-5",
     "deepseek": "deepseek-chat",
@@ -352,6 +352,19 @@ def build_agent_toolbox(
 
 # ---- Provider Multi-Turn Tool Calling Implementations ----
 
+GEMINI_THINKING_LEVELS = {"low", "medium", "high", "xhigh"}
+
+
+def _gemini_generation_config(model: str) -> dict[str, Any]:
+    """Gemini 4 models think at "high" by default and ignore temperature; set the thinking level instead.
+    Older models (2.x, 3.x, -latest aliases) keep the previous settings, since some reject thinkingLevel."""
+    cfg: dict[str, Any] = {"temperature": 0.2}
+    if model.strip().lower().startswith("gemini-4"):
+        level = (settings.GEMINI_THINKING_LEVEL or "low").strip().lower()
+        cfg["thinkingConfig"] = {"thinkingLevel": level if level in GEMINI_THINKING_LEVELS else "low"}
+    return cfg
+
+
 async def _run_gemini_tool_loop(
     cfg: dict[str, Any],
     system_prompt: str,
@@ -372,7 +385,7 @@ async def _run_gemini_tool_loop(
                 "systemInstruction": {"parts": [{"text": system_prompt}]},
                 "contents": contents,
                 "tools": [{"functionDeclarations": declarations}],
-                "generationConfig": {"temperature": 0.2},
+                "generationConfig": _gemini_generation_config(cfg["model"]),
             }
             resp = await client.post(url, json=payload)
             if resp.status_code >= 400:
