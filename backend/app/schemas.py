@@ -58,7 +58,7 @@ class TrainModelRequest(BaseModel):
 class CreateExperimentRequest(BaseModel):
     dataset_id: Optional[int] = None
     pattern_key: str
-    pattern_label: str
+    pattern_label: str = ""  # ignored: the server labels the pattern from pattern_key
     pattern_statement: str = ""
     why_this_pattern: str = ""
     hypothesis: str = ""
@@ -73,9 +73,10 @@ class CreateExperimentRequest(BaseModel):
     agent_run_id: Optional[int] = None
     source: str = "rules"
     relative_lift: float = 0.20
-    ice_impact: float = 8.0
-    ice_confidence: float = 7.5
-    ice_ease: float = 8.0
+    # Ignored: ICE is scored on the server from the evidence (analytics_engine.compute_ice_score).
+    ice_impact: Optional[float] = None
+    ice_confidence: Optional[float] = None
+    ice_ease: Optional[float] = None
     approve_immediately: bool = False
     approver_name: Optional[str] = None
     approval_note: Optional[str] = None
