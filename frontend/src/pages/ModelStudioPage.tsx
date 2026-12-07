@@ -95,8 +95,8 @@ export const ModelStudioPage: React.FC = () => {
         <SpotlightCard className="lg:col-span-7 p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
-                {zh ? '步骤 3 · 随机森林排序评估与十分位校准' : 'Step 3 · Random Forest Ranking & Decile Calibration'}
+              <span className="text-xs font-medium text-[var(--muted)]">
+                {zh ? '步骤 3 · 模型排序' : 'Step 3 · Model ranking'}
               </span>
               <h2 className="font-display text-xl font-extrabold mt-0.5">
                 {zh ? '模型预测性能对比 (20% 留出集验证)' : 'Model Hold-Out Benchmark'}
@@ -109,13 +109,15 @@ export const ModelStudioPage: React.FC = () => {
                   value={active.roc_auc}
                   max={1}
                   label="ROC-AUC"
+                  sub={zh ? '排序准确度（0.5 = 随机猜）' : 'Ranking quality (0.5 = chance)'}
                   displayText={active.roc_auc.toFixed(3)}
                   gradientId="aucGauge"
                 />
                 <RadialGauge
                   value={active.top20_booking_rate}
                   max={0.5}
-                  label="Top-20% Conv"
+                  label={zh ? '分数前 20% 的出票率' : 'Top-20% booking rate'}
+                  sub={zh ? `整体为 ${fmtPct(active.test_base_rate)}` : `vs ${fmtPct(active.test_base_rate)} overall`}
                   displayText={fmtPct(active.top20_booking_rate, 0)}
                   gradientId="top20Gauge"
                 />
@@ -127,7 +129,7 @@ export const ModelStudioPage: React.FC = () => {
             <div className="overflow-x-auto rounded-xl border" style={{ borderColor: 'var(--line)' }}>
               <table className="w-full text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b text-xs uppercase" style={{ borderColor: 'var(--line)', color: 'var(--muted)', backgroundColor: 'var(--surface-2)' }}>
+                  <tr className="border-b text-xs" style={{ borderColor: 'var(--line)', color: 'var(--muted)', backgroundColor: 'var(--surface-2)' }}>
                     <th className="py-2.5 text-left">{zh ? '模型架构' : 'Model Architecture'}</th>
                     <th className="py-2.5 text-right whitespace-nowrap">ROC-AUC</th>
                     <th className="py-2.5 text-right whitespace-nowrap">{zh ? '前 20% 转化率' : 'Top-Fifth Rate'}</th>
@@ -144,15 +146,15 @@ export const ModelStudioPage: React.FC = () => {
                   {active && (
                     <tr
                       style={{
-                        background: 'linear-gradient(90deg, rgba(99, 102, 241, 0.16) 0%, rgba(6, 182, 212, 0.08) 100%)',
+                        background: 'var(--signal-soft)',
                       }}
                     >
                       <td className="py-3 font-bold">
                         {active.name}{' '}
-                        <span className="font-num text-xs text-cyan-400">({active.version_tag})</span>
+                        <span className="font-num text-xs text-[var(--ink)]">({active.version_tag})</span>
                       </td>
-                      <td className="py-3 text-right font-num font-extrabold text-cyan-400">{active.roc_auc.toFixed(4)}</td>
-                      <td className="py-3 text-right font-num font-extrabold text-emerald-400">{fmtPct(active.top20_booking_rate, 2)}</td>
+                      <td className="py-3 text-right font-num font-extrabold text-[var(--ink)]">{active.roc_auc.toFixed(4)}</td>
+                      <td className="py-3 text-right font-num font-extrabold text-[var(--good)]">{fmtPct(active.top20_booking_rate, 2)}</td>
                       <td className="py-3 text-right font-num">{fmtPct(active.test_base_rate, 2)}</td>
                     </tr>
                   )}
@@ -165,14 +167,14 @@ export const ModelStudioPage: React.FC = () => {
           {deciles.length > 0 && (
             <div className="pt-2">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
-                  {zh ? '留出测试集：按预测分十分位分组的实际完单率（鼠标悬停查看跃升倍数）' : 'Held-Out Test: Booking Rate by Score Tenth (Hover bars for lift)'}
+                <h3 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+                  {zh ? '留出测试集：按模型分数分成十组，每组的实际出票率' : 'Held-out test: booking rate in each tenth of model scores'}
                 </h3>
                 {hoveredDecile !== null && deciles[hoveredDecile] != null && (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.92 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="rounded-full border px-3 py-0.5 text-[11px] font-num font-bold text-cyan-400"
+                    className="rounded-full border px-3 py-0.5 text-[11px] font-num font-bold text-[var(--ink)]"
                     style={{ borderColor: 'var(--line-strong)', backgroundColor: 'var(--accent-soft)' }}
                   >
                     Decile D{hoveredDecile + 1}: {fmtPct(deciles[hoveredDecile], 1)} (
@@ -189,12 +191,8 @@ export const ModelStudioPage: React.FC = () => {
                   const hPct = Math.max(3, (100 * v) / maxDec);
                   const isHov = hoveredDecile === i;
                   const isDim = hoveredDecile !== null && hoveredDecile !== i;
-                  const barGrad =
-                    i < 2
-                      ? 'linear-gradient(180deg, #10b981 0%, #06b6d4 100%)'
-                      : i < 5
-                      ? 'linear-gradient(180deg, #6366f1 0%, #8b5cf6 100%)'
-                      : 'linear-gradient(180deg, #64748b 0%, #334155 100%)';
+                  // the top fifth (D1-D2) is the group the model would act on first
+                  const barGrad = i < 2 ? 'var(--signal)' : 'var(--line-strong)';
                   return (
                     <div
                       key={i}
@@ -206,7 +204,7 @@ export const ModelStudioPage: React.FC = () => {
                         style={{
                           background: barGrad,
                           opacity: isDim ? 0.45 : 1,
-                          boxShadow: isHov ? '0 0 22px rgba(34, 211, 238, 0.7)' : 'none',
+                          boxShadow: 'none',
                         }}
                         initial={{ height: 0 }}
                         animate={{
@@ -217,7 +215,7 @@ export const ModelStudioPage: React.FC = () => {
                       >
                         <span
                           className={`absolute -top-5 inset-x-0 text-center text-[11px] font-num font-bold transition-transform ${
-                            isHov ? 'scale-125 text-cyan-300' : ''
+                            isHov ? 'scale-125 text-[var(--ink)]' : ''
                           }`}
                         >
                           {fmtPct(v, 0)}
@@ -230,7 +228,8 @@ export const ModelStudioPage: React.FC = () => {
                   className="absolute inset-x-0 border-t-2 border-dashed pointer-events-none"
                   style={{
                     bottom: `${((100 * (active?.test_base_rate || 0.15)) / maxDec).toFixed(1)}%`,
-                    borderColor: '#f43f5e',
+                    borderColor: 'var(--ink)',
+                    opacity: 0.55,
                   }}
                 />
               </div>
@@ -243,8 +242,8 @@ export const ModelStudioPage: React.FC = () => {
               </div>
               <p className="text-xs mt-2.5" style={{ color: 'var(--muted)' }}>
                 {zh
-                  ? `玫红虚线为基准平均完单率 (${fmtPct(active?.test_base_rate)})；评估基于 ${fmtInt(active?.test_rows)} 条分层抽样留出数据。`
-                  : `Dashed rose line: base booking rate (${fmtPct(active?.test_base_rate)}). Evaluated on ${fmtInt(active?.test_rows)} held-out attempts.`}
+                  ? `黄色是分数最高的两组（前 20%）；虚线是平均出票率 (${fmtPct(active?.test_base_rate)})；基于 ${fmtInt(active?.test_rows)} 条留出数据。`
+                  : `Yellow: the top fifth of scores. Dashed line: average booking rate (${fmtPct(active?.test_base_rate)}). Measured on ${fmtInt(active?.test_rows)} held-out attempts.`}
               </p>
             </div>
           )}
@@ -253,8 +252,8 @@ export const ModelStudioPage: React.FC = () => {
         {/* Right: Global TreeSHAP Drivers */}
         <SpotlightCard delay={0.1} className="lg:col-span-5 p-6 space-y-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
-              {zh ? '全量特征归因解释' : 'Explainable AI · TreeSHAP'}
+            <span className="text-xs font-medium text-[var(--muted)]">
+              {zh ? '模型主要看什么' : 'What the model looks at'}
             </span>
             <h2 className="font-display text-xl font-extrabold mt-0.5">
               {zh ? '影响模型评分的全局特征权重' : 'What Drives the Scores Globally'}
@@ -275,24 +274,24 @@ export const ModelStudioPage: React.FC = () => {
                   onMouseEnter={() => setHoveredDriver(d.feature)}
                   animate={{ x: isHov ? 5 : 0 }}
                   transition={{ duration: 0.18 }}
-                  className="grid grid-cols-12 items-center gap-2 text-xs rounded-lg px-2 py-1 -mx-2 hover:bg-indigo-500/10 cursor-default"
+                  className="grid grid-cols-12 items-center gap-2 text-xs rounded-lg px-2 py-1 -mx-2 hover:bg-[var(--accent)]/10 cursor-default"
                 >
-                  <span className={`col-span-5 truncate font-medium ${isHov ? 'text-cyan-400 font-bold' : ''}`} title={d.label}>
+                  <span className={`col-span-5 truncate font-medium ${isHov ? 'text-[var(--ink)] font-bold' : ''}`} title={d.label}>
                     {d.label}
                   </span>
                   <div className="col-span-5 h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--paper)' }}>
                     <motion.div
                       className="h-full rounded-full"
                       style={{
-                        background: 'linear-gradient(90deg, #6366f1 0%, #a855f7 55%, #06b6d4 100%)',
-                        boxShadow: isHov ? '0 0 14px rgba(168, 85, 247, 0.8)' : 'none',
+                        background: 'var(--accent)',
+                        boxShadow: 'none',
                       }}
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.min(100, (100 * d.mean_abs_effect) / maxDrv).toFixed(1)}%` }}
                       transition={{ duration: 0.65, delay: idx * 0.03 }}
                     />
                   </div>
-                  <span className={`col-span-2 text-right font-num font-semibold ${isHov ? 'text-cyan-300' : ''}`}>
+                  <span className={`col-span-2 text-right font-num font-semibold ${isHov ? 'text-[var(--ink)]' : ''}`}>
                     {d.mean_abs_effect.toFixed(3)}
                   </span>
                 </motion.div>
@@ -306,12 +305,12 @@ export const ModelStudioPage: React.FC = () => {
       <SpotlightCard delay={0.16} className="p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #ec4899, #8b5cf6)' }}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--ink)] border border-[var(--line)] bg-[var(--surface-2)]">
               <Cpu className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-display text-lg font-extrabold">
-                {zh ? '在线按旅行社自有数据重训模型 (Online scikit-learn Retraining)' : 'Train / Retrain Agency-Specific Model Online'}
+                {zh ? '用这份数据重新训练模型' : 'Retrain the model on this export'}
               </h3>
               <p className="text-xs" style={{ color: 'var(--muted)' }}>
                 {zh
@@ -322,7 +321,7 @@ export const ModelStudioPage: React.FC = () => {
           </div>
 
           <label className="glass-card inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer hover:border-[var(--accent)]">
-            <Upload className="w-3.5 h-3.5 text-indigo-400" />
+            <Upload className="w-3.5 h-3.5 text-[var(--accent)]" />
             {zh ? '导入外部 forest.json' : 'Upload forest.json'}
             <input
               type="file"
@@ -385,7 +384,7 @@ export const ModelStudioPage: React.FC = () => {
         <div className="overflow-x-auto pt-1">
           <table className="w-full text-xs sm:text-sm">
             <thead>
-              <tr className="border-b text-xs uppercase" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+              <tr className="border-b text-xs" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
                 <th className="py-2.5 text-left">{zh ? '版本' : 'Version'}</th>
                 <th className="py-2.5 text-left">{zh ? '模型名称' : 'Model Name'}</th>
                 <th className="py-2.5 text-right">ROC-AUC</th>
@@ -396,11 +395,11 @@ export const ModelStudioPage: React.FC = () => {
             </thead>
             <tbody>
               {(data?.models || []).map((m: any) => (
-                <tr key={m.id} className="border-b last:border-0 hover:bg-indigo-500/5 transition" style={{ borderColor: 'var(--line)' }}>
-                  <td className="py-3 font-num text-xs text-cyan-400">{m.version_tag}</td>
+                <tr key={m.id} className="border-b last:border-0 hover:bg-[var(--accent)]/5 transition" style={{ borderColor: 'var(--line)' }}>
+                  <td className="py-3 font-num text-xs text-[var(--ink)]">{m.version_tag}</td>
                   <td className="py-3 font-semibold">{m.name}</td>
                   <td className="py-3 text-right font-num font-bold">{m.roc_auc.toFixed(4)}</td>
-                  <td className="py-3 text-right font-num text-emerald-400">{fmtPct(m.top20_booking_rate, 2)}</td>
+                  <td className="py-3 text-right font-num text-[var(--good)]">{fmtPct(m.top20_booking_rate, 2)}</td>
                   <td className="py-3 text-right font-num">
                     {m.n_estimators} / d={m.max_depth}
                   </td>

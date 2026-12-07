@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeftRight, CheckCircle2, Database, RefreshCw, Upload } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, CheckCircle2, Database, Info, RefreshCw, Upload, XCircle } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { SpotlightCard } from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
@@ -73,7 +73,7 @@ export const DataHubPage: React.FC = () => {
     if (lv === 'pass') return { bg: 'var(--good-soft)', fg: 'var(--good)', label: zh ? '通过' : 'Pass' };
     if (lv === 'warning') return { bg: 'var(--warn-soft)', fg: 'var(--warn)', label: zh ? '警告' : 'Warning' };
     if (lv === 'error') return { bg: 'var(--bad-soft)', fg: 'var(--bad)', label: zh ? '阻断错误' : 'Error' };
-    return { bg: 'var(--info-soft)', fg: 'var(--info)', label: zh ? '提示' : 'Info' };
+    return { bg: 'var(--surface-2)', fg: 'var(--muted)', label: zh ? '提示' : 'Info' };
   };
 
   return (
@@ -81,8 +81,8 @@ export const DataHubPage: React.FC = () => {
       <SpotlightCard className="p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
-              {zh ? '步骤 1 · 确定性数据体检流水线' : 'Step 1 · Deterministic Data Quality Gate'}
+            <span className="text-xs font-medium text-[var(--muted)]">
+              {zh ? '步骤 1 · 数据体检' : 'Step 1 · Data check'}
             </span>
             <h2 className="font-display text-xl font-extrabold mt-0.5">
               {activeDs ? `${activeDs.name} — ${activeDs.period_label}` : zh ? '未加载数据集' : 'No Dataset Loaded'}
@@ -128,7 +128,7 @@ export const DataHubPage: React.FC = () => {
 
         {activeDs && (
           <>
-            <div className="flex flex-wrap items-end gap-4 rounded-2xl border p-4" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}>
+            <div className="flex flex-wrap items-end gap-4 border-y py-4" style={{ borderColor: 'var(--line)' }}>
               <label className="text-xs flex flex-col gap-1.5">
                 <span className="font-semibold" style={{ color: 'var(--muted)' }}>
                   {zh ? '最小可靠对比样本量 (MIN_N)' : 'Smallest group to compare (attempts)'}
@@ -165,7 +165,7 @@ export const DataHubPage: React.FC = () => {
                 onClick={handleRerun}
                 className="glass-card inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer hover:border-[var(--accent)]"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-indigo-400 ${busy ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 text-[var(--accent)] ${busy ? 'animate-spin' : ''}`} />
                 {zh ? '重新运行分析' : 'Re-run analysis'}
               </button>
 
@@ -200,40 +200,36 @@ export const DataHubPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* The nine checks as one list, two columns on wide screens */}
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-10">
               {activeDs.checks.map((c) => {
                 const st = pillForLevel(c.level);
+                const Icon = c.level === 'pass' ? CheckCircle2 : c.level === 'warning' ? AlertTriangle : c.level === 'error' ? XCircle : Info;
                 return (
-                  <div
-                    key={c.id}
-                    className="hover-lift-tile rounded-xl border p-3.5 flex items-start gap-3 text-xs sm:text-sm cursor-default"
-                    style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}
-                  >
-                    <div className="shrink-0 flex flex-col items-center gap-1">
-                      <span
-                        className="rounded-lg px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap"
-                        style={{ backgroundColor: st.bg, color: st.fg }}
-                      >
-                        {c.id} · {st.label}
-                      </span>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-bold">{c.title}</div>
+                  <li key={c.id} className="border-b py-3.5 flex items-start gap-3 text-sm" style={{ borderColor: 'var(--line)' }}>
+                    <Icon className="w-4 h-4 shrink-0 mt-0.5" style={{ color: st.fg }} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="font-semibold">{c.title}</span>
+                        <span className="shrink-0 text-xs font-num" style={{ color: st.fg }}>
+                          {st.label} · {c.id}
+                        </span>
+                      </div>
                       <div className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--muted)' }}>
                         {c.detail}
                       </div>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </>
         )}
       </SpotlightCard>
 
       <SpotlightCard delay={0.1} className="p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Database className="w-5 h-5 text-cyan-400" />
+          <Database className="w-5 h-5 text-[var(--ink)]" />
           <h3 className="font-display text-lg font-extrabold">
             {zh ? '历史预订导出快照库 (Multi-Week Snapshot Registry)' : 'Dataset Snapshot History'}
           </h3>
@@ -242,7 +238,7 @@ export const DataHubPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-xs sm:text-sm">
             <thead>
-              <tr className="border-b text-xs uppercase" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+              <tr className="border-b text-xs" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
                 <th className="py-2.5 text-left">{zh ? '快照文件 / 周期' : 'Snapshot / Period'}</th>
                 <th className="py-2.5 text-right">{zh ? '有效尝试数' : 'Usable Rows'}</th>
                 <th className="py-2.5 text-right">{zh ? '完单率' : 'Booking Rate'}</th>
@@ -253,7 +249,7 @@ export const DataHubPage: React.FC = () => {
             </thead>
             <tbody>
               {datasets.map((d) => (
-                <tr key={d.id} className="border-b last:border-0 hover:bg-indigo-500/5 transition" style={{ borderColor: 'var(--line)' }}>
+                <tr key={d.id} className="border-b last:border-0 hover:bg-[var(--accent)]/5 transition" style={{ borderColor: 'var(--line)' }}>
                   <td className="py-3">
                     <div className="font-bold">{d.name}</div>
                     <div className="text-xs" style={{ color: 'var(--muted)' }}>
@@ -261,7 +257,7 @@ export const DataHubPage: React.FC = () => {
                     </div>
                   </td>
                   <td className="py-3 text-right font-num">{fmtInt(d.usable_rows)}</td>
-                  <td className="py-3 text-right font-num font-bold text-emerald-400">{d.blocked ? '—' : fmtPct(d.booking_rate)}</td>
+                  <td className="py-3 text-right font-num font-bold text-[var(--good)]">{d.blocked ? '—' : fmtPct(d.booking_rate)}</td>
                   <td className="py-3 text-right font-num">{d.weeks_covered}</td>
                   <td className="py-3 text-xs" style={{ color: 'var(--muted)' }}>
                     {d.uploaded_by_name}
@@ -293,7 +289,7 @@ export const DataHubPage: React.FC = () => {
         <SpotlightCard delay={0.16} className="p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <ArrowLeftRight className="w-5 h-5 text-violet-400" />
+              <ArrowLeftRight className="w-5 h-5 text-[var(--accent)]" />
               <h3 className="font-display text-lg font-extrabold">
                 {zh ? '多期快照转化率环比对比' : 'Multi-Snapshot Conversion Trend Comparison'}
               </h3>
@@ -335,7 +331,7 @@ export const DataHubPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b text-xs uppercase" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+                  <tr className="border-b text-xs" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
                     <th className="py-2 text-left">{zh ? '核心切片' : 'Key Funnel Slice'}</th>
                     <th className="py-2 text-right">{zh ? '基期转化率' : 'Base Rate'}</th>
                     <th className="py-2 text-right">{zh ? '当期转化率' : 'Target Rate'}</th>

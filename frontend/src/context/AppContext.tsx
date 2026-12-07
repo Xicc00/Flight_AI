@@ -118,7 +118,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeTab, setActiveTab] = useState<NavTab>('week');
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('flightpulse.lang') as Lang) || 'en');
   const [theme, setTheme] = useState<'light' | 'dark'>(
-    () => (localStorage.getItem('flightpulse.theme.v3') as 'light' | 'dark') || 'dark'
+    () => (localStorage.getItem('flightpulse.theme.v4') as 'light' | 'dark') || 'light'
   );
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [uploadModalOpen, setUploadModalOpen] = useState<boolean>(false);
@@ -131,7 +131,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('flightpulse.theme.v3', theme);
+    localStorage.setItem('flightpulse.theme.v4', theme);
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));

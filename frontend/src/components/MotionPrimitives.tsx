@@ -32,7 +32,7 @@ export const CursorGlow: React.FC = () => {
         x: smoothX,
         y: smoothY,
         background:
-          'radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, rgba(34, 211, 238, 0.10) 35%, rgba(217, 70, 239, 0.05) 55%, transparent 72%)',
+          'radial-gradient(circle, var(--spotlight-2) 0%, transparent 65%)',
         filter: 'blur(20px)',
       }}
     />
@@ -156,9 +156,10 @@ export const RadialGauge: React.FC<{
   max: number;
   label: string;
   displayText: string;
+  sub?: string;
   size?: number;
   gradientId?: string;
-}> = ({ value, max, label, displayText, size = 70, gradientId = 'gaugeGrad' }) => {
+}> = ({ value, max, label, displayText, sub, size = 70, gradientId = 'gaugeGrad' }) => {
   const stroke = 6.5;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -178,9 +179,9 @@ export const RadialGauge: React.FC<{
         <svg width={size} height={size} className="-rotate-90">
           <defs>
             <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#6366f1" />
-              <stop offset="50%" stopColor="#a855f7" />
-              <stop offset="100%" stopColor="#22d3ee" />
+              <stop offset="0%" style={{ stopColor: "var(--accent)" }} />
+              <stop offset="50%" style={{ stopColor: "var(--accent)" }} />
+              <stop offset="100%" style={{ stopColor: "var(--accent)" }} />
             </linearGradient>
           </defs>
           <circle
@@ -210,10 +211,12 @@ export const RadialGauge: React.FC<{
         </div>
       </div>
       <div className="text-xs leading-tight">
-        <div className="font-bold group-hover:text-cyan-400 transition-colors">{label}</div>
-        <div className="text-[11px]" style={{ color: 'var(--muted)' }}>
-          Priority Index
-        </div>
+        <div className="font-bold group-hover:text-[var(--ink)] transition-colors">{label}</div>
+        {sub && (
+          <div className="text-[11px] max-w-[150px]" style={{ color: 'var(--muted)' }}>
+            {sub}
+          </div>
+        )}
       </div>
     </motion.div>
   );
@@ -237,15 +240,15 @@ export const ConversionGapVisual: React.FC<{
     {
       label: targetLabel,
       rate: targetRate,
-      gradient: 'linear-gradient(90deg, #f43f5e 0%, #fb7185 100%)',
-      glow: '0 0 16px rgba(244, 63, 94, 0.65)',
+      gradient: 'var(--bad)',
+      glow: 'none',
       badge: zh ? '当前目标组' : 'Target Segment',
     },
     {
       label: cmpLabel,
       rate: cmpRate,
-      gradient: 'linear-gradient(90deg, #4f46e5 0%, #22d3ee 100%)',
-      glow: '0 0 16px rgba(34, 211, 238, 0.65)',
+      gradient: 'var(--muted)',
+      glow: 'none',
       badge: zh ? '对比基准组' : 'Benchmark',
     },
   ];
@@ -254,17 +257,14 @@ export const ConversionGapVisual: React.FC<{
     items.push({
       label: zh ? `${cmpLabel} (同客源国标准化)` : `${cmpLabel} (Same-Country Mix)`,
       rate: sameCountryRate,
-      gradient: 'linear-gradient(90deg, #10b981 0%, #34d399 100%)',
-      glow: '0 0 16px rgba(16, 185, 129, 0.65)',
+      gradient: 'var(--line-strong)',
+      glow: 'none',
       badge: zh ? '排除国家混杂后' : 'De-confounded',
     });
   }
 
   return (
-    <div
-      className="rounded-xl border p-3.5 space-y-2.5"
-      style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}
-    >
+    <div className="space-y-3">
       {items.map((it, idx) => {
         const pctW = Math.min(100, (100 * it.rate) / maxVal);
         const isHov = hoveredIdx === idx;
@@ -279,7 +279,7 @@ export const ConversionGapVisual: React.FC<{
               opacity: isDimmed ? 0.55 : 1,
             }}
             transition={{ duration: 0.2 }}
-            className="space-y-1 rounded-lg p-1.5 -mx-1.5 hover:bg-white/5 cursor-pointer"
+            className="space-y-1 rounded-lg p-1.5 -mx-1.5 hover:bg-[var(--surface-2)] cursor-pointer"
           >
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold truncate pr-2">

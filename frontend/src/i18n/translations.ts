@@ -2,7 +2,7 @@ export type Lang = 'en' | 'zh';
 
 export const UI_TEXT: Record<Lang, Record<string, string>> = {
   en: {
-    brandSub: 'OTA Checkout Conversion & Experimentation',
+    brandSub: 'Booking conversion & A/B tests',
     navWeek: 'This Week · Brief',
     navCheck: '1 · Data & Schema Hub',
     navCompare: '2 · Segment Explorer',
@@ -15,7 +15,7 @@ export const UI_TEXT: Record<Lang, Record<string, string>> = {
     roleAnalyst: 'Growth PM (Analyst)',
     roleApprover: 'E-Commerce Lead (Approver)',
     roleAdmin: 'Platform Admin',
-    quickRoleSwitch: 'Demo Role Switcher',
+    quickRoleSwitch: 'Demo role',
     signOut: 'Sign out',
     weeklyEyebrow: 'Weekly conversion pulse',
     mainTitle: 'Flight Booking Conversion Assistant',
@@ -66,10 +66,10 @@ export const UI_TEXT: Record<Lang, Record<string, string>> = {
     approverLabel: 'Approver name & title',
     approveAndLog: 'Approve & log to Experiment Lab',
     submitForReview: 'Submit for Lead Review',
-    footerGuardrail: 'Anti-Hallucination Architecture: Every metric is computed deterministically in Python; the AI agent selects and explains via verified tools; only a human manager approves checkout experiments.',
+    footerGuardrail: 'Every number is calculated in Python. The AI agent only picks and explains, using checked tools. Only a manager can approve a checkout experiment.',
   },
   zh: {
-    brandSub: '机票预订转化洞察与 A/B 实验平台',
+    brandSub: '机票预订转化与 A/B 实验',
     navWeek: '本周简报 · 核心结论',
     navCheck: '1 · 数据体检与字段中心',
     navCompare: '2 · 多维客群漏斗对比',
@@ -82,7 +82,7 @@ export const UI_TEXT: Record<Lang, Record<string, string>> = {
     roleAnalyst: '增长产品经理 (Analyst)',
     roleApprover: '电商业务负责人 (Approver)',
     roleAdmin: '平台管理员 (Admin)',
-    quickRoleSwitch: '一键切换角色权限',
+    quickRoleSwitch: '演示角色',
     signOut: '退出登录',
     weeklyEyebrow: '每周转化诊断简报',
     mainTitle: 'Flight Booking Conversion Assistant',
@@ -133,7 +133,7 @@ export const UI_TEXT: Record<Lang, Record<string, string>> = {
     approverLabel: '审批人姓名与职务',
     approveAndLog: '批准并写入实验库',
     submitForReview: '提交给电商负责人审批',
-    footerGuardrail: '防幻觉安全架构：所有统计指标与样本量均由后端确定性代码计算；AI 仅通过受控工具读取摘要结果；任何线上实验必须经具名负责人审批。',
+    footerGuardrail: '所有数字都由 Python 代码计算；AI 只通过受控工具挑选和解释结果；任何结账实验都必须由负责人批准。',
   },
 };
 

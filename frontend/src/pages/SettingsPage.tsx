@@ -155,7 +155,7 @@ export const SettingsPage: React.FC = () => {
         <SpotlightCard className="lg:col-span-5 p-6">
           <form onSubmit={handleSaveEconomics} className="space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #06b6d4, #3b82f6)' }}>
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--ink)] border border-[var(--line)] bg-[var(--surface-2)]">
                 <Building2 className="w-5 h-5" />
               </div>
               <div>
@@ -232,7 +232,7 @@ export const SettingsPage: React.FC = () => {
         <SpotlightCard delay={0.08} className="lg:col-span-7 p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, #6366f1, #a855f7)' }}>
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--ink)] border border-[var(--line)] bg-[var(--surface-2)]">
                 <KeyRound className="w-5 h-5" />
               </div>
               <div>
@@ -339,7 +339,7 @@ export const SettingsPage: React.FC = () => {
               onClick={handleTestConnection}
               className="glass-card inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold cursor-pointer hover:border-[var(--accent)]"
             >
-              <Wifi className="w-3.5 h-3.5 text-cyan-400" />
+              <Wifi className="w-3.5 h-3.5 text-[var(--ink)]" />
               {testing ? (zh ? '测试连通性…' : 'Pinging…') : zh ? '测试连接' : 'Test Connection'}
             </button>
 
@@ -360,14 +360,14 @@ export const SettingsPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <SpotlightCard delay={0.14} className="lg:col-span-5 p-6 space-y-4">
           <h3 className="font-display text-lg font-extrabold">
-            {zh ? '团队成员与 RBAC 角色矩阵' : 'Team Members & RBAC Roles'}
+            {zh ? '团队成员与角色' : 'Team and roles'}
           </h3>
-          <div className="space-y-2">
+          <div className="divide-y" style={{ borderColor: 'var(--line)' }}>
             {(workspace?.team || []).map((m) => (
               <div
                 key={m.user_id}
-                className="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs"
-                style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}
+                className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                style={{ borderColor: 'var(--line)' }}
               >
                 <div>
                   <div className="font-bold">{m.full_name}</div>
@@ -375,7 +375,7 @@ export const SettingsPage: React.FC = () => {
                     {m.title} · {m.email}
                   </div>
                 </div>
-                <span className="rounded-md px-2.5 py-0.5 font-num font-bold uppercase text-[10px] text-white" style={{ background: 'linear-gradient(135deg, #4f46e5, #06b6d4)' }}>
+                <span className="shrink-0 rounded-md border px-2.5 py-0.5 font-semibold capitalize text-[11px]" style={{ borderColor: 'var(--line-strong)' }}>
                   {m.role}
                 </span>
               </div>
@@ -383,7 +383,7 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           <form onSubmit={handleCreateNewWorkspace} className="pt-3 border-t space-y-2" style={{ borderColor: 'var(--line)' }}>
-            <div className="text-xs font-bold">{zh ? '新建独立旅行社工作空间（多租户隔离）' : 'Provision New Isolated OTA Workspace'}</div>
+            <div className="text-xs font-bold">{zh ? '为另一家旅行社新建工作空间（数据互不可见）' : 'New workspace for another agency (data kept separate)'}</div>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -405,7 +405,7 @@ export const SettingsPage: React.FC = () => {
 
         <SpotlightCard delay={0.18} className="lg:col-span-7 p-6 space-y-3">
           <div className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-emerald-400" />
+            <Shield className="w-5 h-5 text-[var(--good)]" />
             <h3 className="font-display text-lg font-extrabold">
               {zh ? '不可篡改操作与审批审计日志' : 'Immutable Governance & Approval Audit Log'}
             </h3>
@@ -414,7 +414,7 @@ export const SettingsPage: React.FC = () => {
           <div className="max-h-72 overflow-y-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b uppercase" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+                <tr className="border-b" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
                   <th className="py-2 text-left">{zh ? '时间' : 'Timestamp'}</th>
                   <th className="py-2 text-left">{zh ? '执行人' : 'Actor'}</th>
                   <th className="py-2 text-left">{zh ? '事件' : 'Action'}</th>
@@ -423,7 +423,7 @@ export const SettingsPage: React.FC = () => {
               </thead>
               <tbody>
                 {auditLogs.map((l) => (
-                  <tr key={l.id} className="border-b last:border-0 hover:bg-indigo-500/5 transition" style={{ borderColor: 'var(--line)' }}>
+                  <tr key={l.id} className="border-b last:border-0 hover:bg-[var(--accent)]/5 transition" style={{ borderColor: 'var(--line)' }}>
                     <td className="py-2 font-num whitespace-nowrap" style={{ color: 'var(--muted)' }}>
                       {l.created_at ? l.created_at.slice(0, 19).replace('T', ' ') : '—'}
                     </td>
@@ -433,7 +433,7 @@ export const SettingsPage: React.FC = () => {
                         ({l.actor_role})
                       </span>
                     </td>
-                    <td className="py-2 font-num font-bold text-cyan-400">
+                    <td className="py-2 font-num font-bold text-[var(--ink)]">
                       {l.action}
                     </td>
                     <td className="py-2" style={{ color: 'var(--muted)' }}>

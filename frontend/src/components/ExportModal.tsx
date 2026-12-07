@@ -58,8 +58,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({ expId, onClose }) => {
       >
         <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--line)' }}>
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
-              {zh ? '实验交付与工程集成包' : 'Experiment Handoff & Engineering SDK'}
+            <span className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
+              {zh ? '交给工程团队' : 'Hand off to engineering'}
             </span>
             <h2 className="font-display text-lg font-semibold">
               {data?.exp_code || 'EXP'} — {zh ? '简报与分流代码导出' : 'Brief & Feature-Flag Integration'}

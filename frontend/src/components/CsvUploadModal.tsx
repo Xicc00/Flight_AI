@@ -140,8 +140,8 @@ export const CsvUploadModal: React.FC = () => {
       >
         <div className="flex items-start justify-between gap-4 border-b pb-4" style={{ borderColor: 'var(--line)' }}>
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
-              {zh ? '智能数据接入与字段映射中心' : 'Data Ingestion & Smart Schema Adapter'}
+            <span className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
+              {zh ? '上传并对应字段' : 'Upload and map columns'}
             </span>
             <h2 className="font-display text-xl font-semibold mt-0.5">
               {zh ? '上传机票结账数据导出 (.CSV) 或选择内置数据集' : 'Upload Booking Funnel Export (.CSV) or Load Sample Preset'}
@@ -315,7 +315,7 @@ export const CsvUploadModal: React.FC = () => {
 
             {/* Column Mapper Grid */}
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: 'var(--muted)' }}>
+              <h3 className="text-sm font-semibold mb-2" style={{ color: 'var(--muted)' }}>
                 {zh ? '核心字段映射 (14 项标准契约)' : 'Canonical Field Mapping (14 Core Columns)'}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -345,7 +345,7 @@ export const CsvUploadModal: React.FC = () => {
             </div>
 
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: 'var(--muted)' }}>
+              <h3 className="text-sm font-semibold mb-2" style={{ color: 'var(--muted)' }}>
                 {zh ? '可选增强遥测字段（跨设备归因 / 真实营收 / 时间戳）' : 'Optional Commercial Telemetry (Cross-Device / Exact Revenue / Timestamps)'}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
