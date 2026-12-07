@@ -65,7 +65,7 @@ Per agency, track Python scoring, language-model calls and staff time spent chec
 
 In my thesis test set, 31.64% of the top-ranked fifth of attempts ended in a booking.
 
-Pilot measures include hours saved per report, paid renewals and the difference in booking rates between test and control groups.
+Pilot measures include hours saved per report, paid renewals and the difference in booking rates between test and control groups. The web app records these, with approval and test win rates, on its Pilot Metrics page.
 
 ## 9. Channels
 

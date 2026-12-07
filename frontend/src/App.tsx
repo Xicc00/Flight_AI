@@ -9,6 +9,7 @@ import { DataHubPage } from './pages/DataHubPage';
 import { ExperimentLabPage } from './pages/ExperimentLabPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModelStudioPage } from './pages/ModelStudioPage';
+import { PilotMetricsPage } from './pages/PilotMetricsPage';
 import { SegmentExplorerPage } from './pages/SegmentExplorerPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { WeeklyBriefPage } from './pages/WeeklyBriefPage';
@@ -59,6 +60,7 @@ const AppShell: React.FC = () => {
             {activeTab === 'model' && <ModelStudioPage />}
             {activeTab === 'lab' && <ExperimentLabPage />}
             {activeTab === 'copilot' && <CopilotPage />}
+            {activeTab === 'pilot' && <PilotMetricsPage />}
             {activeTab === 'settings' && <SettingsPage />}
           </motion.div>
         </AnimatePresence>

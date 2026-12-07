@@ -8,32 +8,40 @@ from fastapi.staticfiles import StaticFiles
 from .config import FRONTEND_DIST_DIR, settings
 from .database import Base, SessionLocal, engine
 from .routers import (
+    admin_router,
     agent_router,
     analytics_router,
     auth_router,
     dataset_router,
     experiment_router,
+    metrics_router,
     model_router,
+    report_router,
     workspace_router,
 )
+from .services import jobs
+from .services.migrations import run_migrations
 from .services.seed import seed_initial_data
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    run_migrations(engine)
     db = SessionLocal()
     try:
         seed_initial_data(db)
     finally:
         db.close()
+    jobs.start()
     yield
+    jobs.stop()
 
 
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="Enterprise OTA Flight Checkout Conversion Intelligence & Experimentation Copilot.",
+    description="Course prototype: finds one booking pattern to verify and drafts one checkout experiment each week.",
     lifespan=lifespan,
 )
 
@@ -52,6 +60,9 @@ app.include_router(analytics_router.router)
 app.include_router(model_router.router)
 app.include_router(experiment_router.router)
 app.include_router(agent_router.router)
+app.include_router(report_router.router)
+app.include_router(metrics_router.router)
+app.include_router(admin_router.router)
 
 
 @app.get("/api/health")

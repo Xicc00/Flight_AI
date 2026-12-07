@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Copy,
   Cpu,
+  FileText,
   Layers,
   Printer,
   Send,
@@ -16,7 +17,7 @@ import {
   Target,
   TrendingUp,
 } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, openAuthedHtml } from '../api/client';
 import {
   AnimatedCounter,
   ConversionGapVisual,
@@ -107,6 +108,10 @@ export const WeeklyBriefPage: React.FC<{
           ? zh
             ? `AI Agent (${res.provider}) 已完成调研与方案起草`
             : `Live AI Agent (${res.provider}) drafted this week's brief`
+          : res.ai_limited
+          ? zh
+            ? `已达到大模型使用上限，本次用规则生成草案（未使用 AI）。${res.llm_error || ''}`
+            : `AI usage limit reached — rule-based draft (no AI used). ${res.llm_error || ''}`
           : res.llm_error
           ? zh
             ? '大模型调用失败，已改用规则生成草案（未使用 AI）'
@@ -174,9 +179,9 @@ export const WeeklyBriefPage: React.FC<{
           manager_question: activeBrief.manager_question,
           source: activeBrief.source || 'rules',
           relative_lift: activeBrief.relative_lift,
-          ice_impact: activeBrief.ice?.impact || 8.0,
-          ice_confidence: activeBrief.ice?.confidence || 7.5,
-          ice_ease: activeBrief.ice?.ease || 8.0,
+          // Links the experiment to the agent draft it came from (Pilot Metrics measures adoption).
+          // ICE is scored on the server from the evidence, so it is not sent.
+          agent_run_id: activeBrief.run_id ?? null,
           approve_immediately: approveImmediately,
           approver_name: approveImmediately ? approverName.trim() : undefined,
         }),
@@ -332,23 +337,33 @@ export const WeeklyBriefPage: React.FC<{
       fmt: (v: number) => fmtInt(v),
       sub: zh ? `最小样本阈值 ≥ ${fmtInt(ds.min_n)}` : `groups ≥ ${fmtInt(ds.min_n)} attempts`,
     },
-    {
-      label: t('kpiMonthlyAtStake'),
-      icon: <TrendingUp className="w-4 h-4" />,
-      color: 'var(--warn)',
-      grad: 'var(--warn)',
-      num: seg?.monthly_gbv_at_stake || 0,
-      fmt: (v: number) => fmtCurrency(v, currency),
-      sub: seg
-        ? seg.aov_source === 'assumption'
-          ? zh
-            ? `估算：假设每单 ${fmtCurrency(seg.effective_aov, currency)}`
-            : `Estimate: assumes ${fmtCurrency(seg.effective_aov, currency)}/booking`
-          : zh
-          ? `毛利约 ${fmtCurrency(seg.monthly_margin_at_stake, currency)}/月`
-          : `~${fmtCurrency(seg.monthly_margin_at_stake, currency)}/mo gross margin`
-        : '—',
-    },
+    // Without booking values in the export, money would rest on an assumed price per booking,
+    // so the card shows bookings (a fact from the data) and gives the money only as an estimate.
+    seg && seg.aov_source === 'assumption'
+      ? {
+          label: zh ? '每月可多出的预订（若差距消除）' : 'Bookings at stake per month (if the gap closed)',
+          icon: <TrendingUp className="w-4 h-4" />,
+          color: 'var(--warn)',
+          grad: 'var(--warn)',
+          num: seg.effective_aov ? seg.monthly_gbv_at_stake / seg.effective_aov : 0,
+          fmt: (v: number) => fmtInt(v),
+          sub: zh
+            ? `≈ ${fmtCurrency(seg.monthly_gbv_at_stake, currency)}，按假设每单 ${fmtCurrency(seg.effective_aov, currency)} 估算`
+            : `≈ ${fmtCurrency(seg.monthly_gbv_at_stake, currency)} if a booking is worth ${fmtCurrency(seg.effective_aov, currency)} (assumed)`,
+        }
+      : {
+          label: t('kpiMonthlyAtStake'),
+          icon: <TrendingUp className="w-4 h-4" />,
+          color: 'var(--warn)',
+          grad: 'var(--warn)',
+          num: seg?.monthly_gbv_at_stake || 0,
+          fmt: (v: number) => fmtCurrency(v, currency),
+          sub: seg
+            ? zh
+              ? `毛利约 ${fmtCurrency(seg.monthly_margin_at_stake, currency)}/月`
+              : `~${fmtCurrency(seg.monthly_margin_at_stake, currency)}/mo gross margin`
+            : '—',
+        },
   ];
 
   const stepNavMap: Record<number, 'check' | 'compare' | 'model' | 'week' | 'lab'> = { 1: 'check', 2: 'compare', 3: 'model', 4: 'week', 5: 'lab' };
@@ -931,6 +946,19 @@ export const WeeklyBriefPage: React.FC<{
               >
                 <Printer className="w-3.5 h-3.5" />
                 {t('printBrief')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  openAuthedHtml(`/api/reports/current.html?pattern_key=${encodeURIComponent(seg.key)}`).catch((e: any) =>
+                    showToast(e.message || 'Report failed')
+                  )
+                }
+                className="glass-card inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold cursor-pointer hover:border-[var(--accent)]"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                {zh ? '一页周报' : 'One-page report'}
               </button>
             </div>
 

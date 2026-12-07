@@ -1,5 +1,5 @@
 import re
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from ..config import settings
@@ -7,6 +7,7 @@ from ..auth import create_access_token, get_current_user, hash_password, log_aud
 from ..database import get_db
 from ..models import User, Workspace, WorkspaceMember
 from ..schemas import DemoSwitchRequest, LoginRequest, RegisterRequest
+from ..services.guards import client_ip, login_throttle, register_window
 from ..services.seed import create_seed_exp001
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -38,16 +39,31 @@ def _serialize_user_session(db: Session, user: User) -> dict:
 
 
 @router.post("/login")
-def login(req: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == req.email.strip().lower()).first()
+def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    email = req.email.strip().lower()
+    ip = client_ip(request)
+    wait = login_throttle.retry_after(email, ip)
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many failed sign-in attempts. Try again in {max(1, wait // 60)} min.",
+            headers={"Retry-After": str(wait)},
+        )
+    user = db.query(User).filter(User.email == email).first()
     if not user or not verify_password(req.password, user.password_hash):
+        login_throttle.record_failure(email, ip)
         raise HTTPException(status_code=401, detail="Invalid email or password.")
+    login_throttle.record_success(email)
     token = create_access_token(user.id, user.email)
     return {"access_token": token, "token_type": "bearer", **_serialize_user_session(db, user)}
 
 
 @router.post("/register")
-def register(req: RegisterRequest, db: Session = Depends(get_db)):
+def register(req: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+    ip_key = f"register:{client_ip(request)}"
+    if settings.REGISTER_MAX_PER_IP_HOUR > 0 and register_window.count(ip_key, 3600) >= settings.REGISTER_MAX_PER_IP_HOUR:
+        raise HTTPException(status_code=429, detail="Too many new accounts from this address. Try again in an hour.")
+    register_window.add(ip_key)
     email = req.email.strip().lower()
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=400, detail="An account with this email already exists.")

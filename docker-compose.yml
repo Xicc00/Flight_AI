@@ -20,6 +20,25 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      # Limits for a public deployment
+      - AI_USER_HOURLY_LIMIT=${AI_USER_HOURLY_LIMIT:-20}
+      - AI_DAILY_LIMIT=${AI_DAILY_LIMIT:-300}
+      - LOGIN_WINDOW_MIN=${LOGIN_WINDOW_MIN:-15}
+      - LOGIN_MAX_FAILS_ACCOUNT=${LOGIN_MAX_FAILS_ACCOUNT:-8}
+      - LOGIN_MAX_FAILS_IP=${LOGIN_MAX_FAILS_IP:-30}
+      - REGISTER_MAX_PER_IP_HOUR=${REGISTER_MAX_PER_IP_HOUR:-10}
+      - TRUST_PROXY_HEADERS=${TRUST_PROXY_HEADERS:-true}
+      # Scheduled jobs (backups, weekly reports, public-demo clean-up)
+      - JOBS_ENABLED=${JOBS_ENABLED:-true}
+      - JOBS_UTC_OFFSET_HOURS=${JOBS_UTC_OFFSET_HOURS:-9}
+      - BACKUP_HOUR=${BACKUP_HOUR:-3}
+      - BACKUP_KEEP=${BACKUP_KEEP:-7}
+      - DEMO_RESET_ENABLED=${DEMO_RESET_ENABLED:-true}
+      - DEMO_RESET_HOUR=${DEMO_RESET_HOUR:-4}
+      - DEMO_UPLOAD_TTL_HOURS=${DEMO_UPLOAD_TTL_HOURS:-2}
+      - WEEKLY_REPORT_WEEKDAY=${WEEKLY_REPORT_WEEKDAY:-0}
+      - WEEKLY_REPORT_HOUR=${WEEKLY_REPORT_HOUR:-8}
+      - PLATFORM_ADMIN_EMAILS=${PLATFORM_ADMIN_EMAILS:-admin@skypath-ota.com}
     volumes:
       - flightpulse_storage:/app/backend/storage
     restart: unless-stopped

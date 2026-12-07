@@ -34,6 +34,8 @@ export interface WorkspaceDetail {
   gross_margin_pct: number;
   min_group_size: number;
   default_weeks: number;
+  hours_per_report: number;
+  staff_cost_per_hour: number;
   active_dataset_id: number | null;
   active_model_id: number | null;
   llm: {
@@ -79,7 +81,7 @@ export interface DatasetSnapshotItem {
   created_at: string;
 }
 
-export type NavTab = 'week' | 'check' | 'compare' | 'model' | 'lab' | 'copilot' | 'settings';
+export type NavTab = 'week' | 'check' | 'compare' | 'model' | 'lab' | 'copilot' | 'pilot' | 'settings';
 
 interface AppContextType {
   loadingAuth: boolean;

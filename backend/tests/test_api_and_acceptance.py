@@ -1,18 +1,7 @@
 import io
-import os
-import tempfile
 from pathlib import Path
 
-# Point test storage to an isolated temp directory BEFORE importing app
-_TMP_DIR = tempfile.mkdtemp(prefix="flightpulse_test_")
-os.environ["STORAGE_DIR"] = _TMP_DIR
-os.environ["DATABASE_URL"] = f"sqlite:///{Path(_TMP_DIR, 'test.db').as_posix()}"
-# Keep a local .env from changing the results: production rules, no LLM keys, demo login on.
-os.environ["APP_ENV"] = "production"
-os.environ["DEMO_LOGIN_ENABLED"] = "true"
-for _k in ("LLM_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "LLM_BASE_URL", "LLM_PROVIDER"):
-    os.environ[_k] = ""
-
+# Test storage, database and settings are set in conftest.py before the app is imported.
 from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
 

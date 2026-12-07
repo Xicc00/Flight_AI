@@ -8,10 +8,12 @@ REPO_DIR = BASE_DIR.parent
 STORAGE_DIR = Path(os.getenv("STORAGE_DIR", str(BASE_DIR / "storage")))
 DATASETS_DIR = STORAGE_DIR / "datasets"
 MODELS_DIR = STORAGE_DIR / "models"
+BACKUPS_DIR = STORAGE_DIR / "backups"
+REPORTS_DIR = STORAGE_DIR / "reports"
 BUNDLED_DATA_DIR = BASE_DIR / "data"
 FRONTEND_DIST_DIR = REPO_DIR / "frontend" / "dist"
 
-for d in (STORAGE_DIR, DATASETS_DIR, MODELS_DIR):
+for d in (STORAGE_DIR, DATASETS_DIR, MODELS_DIR, BACKUPS_DIR, REPORTS_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 
@@ -90,6 +92,36 @@ class Settings:
 
     # Largest accepted upload (CSV export or forest.json), in megabytes.
     MAX_UPLOAD_MB: int = int(os.getenv("MAX_UPLOAD_MB", "50"))
+
+    # --- Limits for a public site -------------------------------------------------------
+    # Live LLM calls (agent drafts + chat answers). Past a limit the app answers with its
+    # rule-based fallback and says why, so a public demo cannot run up the API bill.
+    AI_USER_HOURLY_LIMIT: int = int(os.getenv("AI_USER_HOURLY_LIMIT", "20"))
+    AI_DAILY_LIMIT: int = int(os.getenv("AI_DAILY_LIMIT", "300"))
+    # Sign-in throttling: failed attempts in a sliding window
+    LOGIN_WINDOW_MIN: int = int(os.getenv("LOGIN_WINDOW_MIN", "15"))
+    LOGIN_MAX_FAILS_ACCOUNT: int = int(os.getenv("LOGIN_MAX_FAILS_ACCOUNT", "8"))
+    LOGIN_MAX_FAILS_IP: int = int(os.getenv("LOGIN_MAX_FAILS_IP", "30"))
+    REGISTER_MAX_PER_IP_HOUR: int = int(os.getenv("REGISTER_MAX_PER_IP_HOUR", "10"))
+    # Behind a reverse proxy (Caddy, Render, Railway) the visitor's address is in X-Forwarded-For.
+    TRUST_PROXY_HEADERS: bool = _env_flag("TRUST_PROXY_HEADERS", True)
+
+    # --- Scheduled jobs (run inside the app; one process only) --------------------------
+    JOBS_ENABLED: bool = _env_flag("JOBS_ENABLED", True)
+    JOBS_UTC_OFFSET_HOURS: float = float(os.getenv("JOBS_UTC_OFFSET_HOURS", "9"))  # business time, default Korea (UTC+9)
+    DEMO_RESET_ENABLED: bool = _env_flag("DEMO_RESET_ENABLED", True)  # only acts while DEMO_LOGIN_ENABLED is on
+    DEMO_RESET_HOUR: int = int(os.getenv("DEMO_RESET_HOUR", "4"))
+    DEMO_UPLOAD_TTL_HOURS: float = float(os.getenv("DEMO_UPLOAD_TTL_HOURS", "2"))
+    BACKUP_HOUR: int = int(os.getenv("BACKUP_HOUR", "3"))
+    BACKUP_KEEP: int = int(os.getenv("BACKUP_KEEP", "7"))
+    WEEKLY_REPORT_WEEKDAY: int = int(os.getenv("WEEKLY_REPORT_WEEKDAY", "0"))  # 0 = Monday
+    WEEKLY_REPORT_HOUR: int = int(os.getenv("WEEKLY_REPORT_HOUR", "8"))
+
+    # Admins (by e-mail) who may run server-wide tasks such as backups. Workspace admins of
+    # self-registered workspaces are not platform admins.
+    PLATFORM_ADMIN_EMAILS: set = {
+        e.strip().lower() for e in os.getenv("PLATFORM_ADMIN_EMAILS", "admin@skypath-ota.com").split(",") if e.strip()
+    }
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "10080"))
 
     DATABASE_URL: str = os.getenv(

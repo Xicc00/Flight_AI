@@ -184,7 +184,10 @@ export const LoginPage: React.FC = () => {
           <p className="text-xs" style={{ color: 'var(--muted)' }}>
             {zh
               ? '演示空间已载入约 5 万条英国航空预订记录样本；SkyPath 是虚构的公司名。'
-              : 'The demo workspace holds a sample of about 50,000 British Airways booking attempts. SkyPath is a made-up company.'}
+              : 'The demo workspace holds a sample of about 50,000 British Airways booking attempts. SkyPath is a made-up company.'}{' '}
+            {zh
+              ? '公开演示每晚自动恢复，上传的文件 2 小时后删除，请不要上传真实客户数据。'
+              : 'The public demo is restored every night and uploads are deleted after 2 hours — please do not upload real customer data.'}
           </p>
         </div>
 

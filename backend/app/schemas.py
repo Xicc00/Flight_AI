@@ -30,6 +30,8 @@ class WorkspaceUpdateRequest(BaseModel):
     llm_api_key: Optional[str] = None
     llm_model: Optional[str] = None
     llm_base_url: Optional[str] = None
+    hours_per_report: Optional[float] = None
+    staff_cost_per_hour: Optional[float] = None
 
 
 class WorkspaceCreateRequest(BaseModel):
@@ -68,6 +70,7 @@ class CreateExperimentRequest(BaseModel):
     decision_rule: str = ""
     risks: list[str] = []
     manager_question: str = ""
+    agent_run_id: Optional[int] = None
     source: str = "rules"
     relative_lift: float = 0.20
     ice_impact: float = 8.0

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3,
   Bot,
+  ClipboardCheck,
   Cpu,
   Database,
   FlaskConical,
@@ -52,6 +53,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     { key: 'model', label: t('navModel'), icon: <Cpu className="w-4 h-4" />, color: 'var(--accent)' },
     { key: 'lab', label: t('navLab'), icon: <FlaskConical className="w-4 h-4" />, color: 'var(--good)' },
     { key: 'copilot', label: t('navCopilot'), icon: <Bot className="w-4 h-4" />, color: 'var(--warn)' },
+    { key: 'pilot', label: t('navPilot'), icon: <ClipboardCheck className="w-4 h-4" />, color: 'var(--good)' },
     { key: 'settings', label: t('navSettings'), icon: <Settings className="w-4 h-4" />, color: 'var(--accent)' },
   ];
 

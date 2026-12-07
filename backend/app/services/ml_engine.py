@@ -307,7 +307,7 @@ def score_records_with_forest(records: list[dict[str, Any]], model: dict[str, An
     base /= n_trees
 
     sorted_scores = np.sort(scores)[::-1]
-    top20_idx = max(0, int(math.floor(n_rows * 0.2)) - 1) if "math" in globals() else max(0, int(n_rows * 0.2) - 1)
+    top20_idx = max(0, int(n_rows * 0.2) - 1)
     top20_threshold = float(sorted_scores[top20_idx])
 
     mean_c = contrib.mean(axis=0)

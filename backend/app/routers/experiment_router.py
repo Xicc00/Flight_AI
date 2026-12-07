@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import WorkspaceContext, get_workspace_context, log_audit, require_admin, require_approver
 from ..database import get_db
-from ..models import DatasetSnapshot, Experiment
+from ..models import AgentRun, DatasetSnapshot, Experiment
 from ..schemas import (
     ApproveExperimentRequest,
     CreateExperimentRequest,
@@ -86,6 +86,7 @@ def serialize_experiment(e: Experiment, all_exps: list[Experiment] | None = None
         "risks": risks,
         "manager_question": e.manager_question,
         "source": e.source,
+        "agent_run_id": e.agent_run_id,
         "baseline_rate": e.baseline_rate,
         "relative_lift": e.relative_lift,
         "target_rate": e.target_rate,
@@ -166,6 +167,10 @@ def create_experiment(
     ice_calc = compute_ice_score(seg, fe)
 
     exp_code = _next_exp_code(db, ws.id)
+    agent_run_id = None
+    if req.agent_run_id:
+        run = db.query(AgentRun).filter(AgentRun.id == req.agent_run_id, AgentRun.workspace_id == ws.id).first()
+        agent_run_id = run.id if run else None
 
     approver_str = (req.approver_name or "").strip()
     approval_note = req.approval_note
@@ -184,7 +189,8 @@ def create_experiment(
         approved_at = None
         audit_action = "EXPERIMENT_SUBMITTED_FOR_REVIEW"
 
-    ice_score = round((req.ice_impact + req.ice_confidence + req.ice_ease) / 3.0, 1) if req.ice_impact else ice_calc["score"]
+    # ICE is always computed from the evidence on the server (rules in analytics_engine.ICE_RULES);
+    # values sent by the browser are ignored so the log cannot be given made-up priorities.
 
     exp = Experiment(
         workspace_id=ws.id,
@@ -210,10 +216,10 @@ def create_experiment(
         per_group_sample=fe["per_group"],
         planned_weeks=fe["weeks"],
         weekly_attempts=fe["weekly_attempts"],
-        ice_impact=req.ice_impact,
-        ice_confidence=req.ice_confidence,
-        ice_ease=req.ice_ease,
-        ice_score=ice_score,
+        ice_impact=ice_calc["impact"],
+        ice_confidence=ice_calc["confidence"],
+        ice_ease=ice_calc["ease"],
+        ice_score=ice_calc["score"],
         est_monthly_revenue_at_stake=seg["monthly_gbv_at_stake"],
         status=exp_status,
         created_by_name=f"{ctx.user.full_name} ({ctx.role})",
@@ -221,6 +227,7 @@ def create_experiment(
         approval_note=approval_note,
         approved_at=approved_at,
         is_demo=False,
+        agent_run_id=agent_run_id,
     )
     db.add(exp)
     log_audit(

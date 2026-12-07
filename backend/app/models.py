@@ -42,6 +42,9 @@ class Workspace(Base):
 
     active_dataset_id = Column(Integer, nullable=True)
     active_model_id = Column(Integer, nullable=True)
+    # Pilot assumptions (Lean Canvas: hours saved per report, staff cost per hour)
+    hours_per_report = Column(Float, default=3.0)
+    staff_cost_per_hour = Column(Float, default=25.0)
     created_at = Column(DateTime, default=utcnow)
 
     members = relationship("WorkspaceMember", back_populates="workspace", cascade="all, delete-orphan")
@@ -144,6 +147,7 @@ class Experiment(Base):
     risks_json = Column(Text, default="[]")
     manager_question = Column(Text, default="")
     source = Column(String(32), default="rules")  # rules | ai | manual
+    agent_run_id = Column(Integer, nullable=True)  # the agent draft this experiment came from, if any
 
     baseline_rate = Column(Float, default=0.0)
     relative_lift = Column(Float, default=0.2)
@@ -192,3 +196,41 @@ class AuditLog(Base):
     created_at = Column(DateTime, default=utcnow)
 
     workspace = relationship("Workspace", back_populates="audit_logs")
+
+
+class AgentRun(Base):
+    """One weekly-agent draft. Lets the app measure how often drafts are approved and how the tests end."""
+
+    __tablename__ = "agent_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), index=True, nullable=False)
+    dataset_id = Column(Integer, nullable=True)
+    user_name = Column(String(255), default="")
+    mode = Column(String(32), default="rule_based")  # live_llm | rule_based
+    provider = Column(String(64), default="builtin")
+    model = Column(String(128), default="none")
+    pattern_key = Column(String(255), default="")
+    pattern_label = Column(String(255), default="")
+    change_to_test = Column(Text, default="")
+    relative_lift = Column(Float, default=0.0)
+    tools_used_json = Column(Text, default="[]")
+    brief_json = Column(Text, default="{}")  # the drafted brief, so the weekly report can reuse it
+    llm_error = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+
+
+class WeeklyReport(Base):
+    """A saved one-page weekly report (pattern + experiment brief + data and model facts)."""
+
+    __tablename__ = "weekly_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), index=True, nullable=False)
+    dataset_id = Column(Integer, nullable=True)
+    week_label = Column(String(32), default="")  # ISO week, e.g. 2026-W50
+    title = Column(String(255), default="")
+    source = Column(String(32), default="rules")  # rules | ai
+    created_by_name = Column(String(255), default="System")
+    report_json = Column(Text, default="{}")
+    created_at = Column(DateTime, default=utcnow, index=True)

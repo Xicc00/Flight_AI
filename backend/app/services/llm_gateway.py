@@ -5,6 +5,7 @@ from typing import Any, Callable, Optional
 import httpx
 
 from ..auth import decrypt_secret
+from .guards import ai_guard
 from ..config import settings
 from ..models import Workspace
 from .analytics_engine import (
@@ -690,12 +691,14 @@ async def run_weekly_planning_agent(
     past_exps: list[dict[str, Any]],
     focus_pattern_key: Optional[str] = None,
     language: str = "en",
+    usage_key: Optional[str] = None,
 ) -> dict[str, Any]:
     trace_lines: list[str] = ["Agent started"]
     called_names: list[str] = []
     declarations, executors = build_agent_toolbox(ds, scored, ws, past_exps, trace_lines, called_names)
     cfg = resolve_llm_config(ws)
     llm_error: Optional[str] = None
+    limit_reason = ai_guard.consume(usage_key) if (cfg["api_key"] and usage_key) else None
 
     lang_note = (
         " Write human-readable string fields (pattern_statement, why_this_pattern, hypothesis, change_to_test, control, primary_metric, decision_rule, risks, manager_question) in Simplified Chinese, while keeping pattern_key and target_filter in exact canonical column terms."
@@ -704,7 +707,11 @@ async def run_weekly_planning_agent(
     )
     focus_note = f" Focus specifically on evaluating pattern_key='{focus_pattern_key}'." if focus_pattern_key else ""
 
-    if cfg["api_key"]:
+    if limit_reason:
+        llm_error = limit_reason
+        trace_lines.append(f"⚠ AI usage limit reached: {limit_reason}")
+        trace_lines.append("Showing a rule-based draft instead (no language model used).")
+    elif cfg["api_key"]:
         try:
             trace_lines.append(f"Using live LLM gateway: {cfg['provider']} / {cfg['model']}")
             today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -794,6 +801,7 @@ async def run_weekly_planning_agent(
         "provider": "builtin",
         "model": "none",
         "llm_error": llm_error,
+        "ai_limited": bool(limit_reason),
         "llm_note": cfg.get("note", ""),
     }
 
@@ -916,12 +924,14 @@ async def run_analyst_chat_agent(
     ws: Workspace,
     past_exps: list[dict[str, Any]],
     language: str = "en",
+    usage_key: Optional[str] = None,
 ) -> dict[str, Any]:
     trace_lines: list[str] = []
     called_names: list[str] = []
     declarations, executors = build_agent_toolbox(ds, scored, ws, past_exps, trace_lines, called_names)
     cfg = resolve_llm_config(ws)
     llm_error: Optional[str] = None
+    limit_reason = ai_guard.consume(usage_key) if (cfg["api_key"] and usage_key) else None
 
     lang_rule = "Reply in Simplified Chinese." if (language == "zh" or re.search(r"[\u4e00-\u9fff]", question)) else "Reply in plain English."
     sys_prompt = (
@@ -932,7 +942,11 @@ async def run_analyst_chat_agent(
         f"Overall booking rate: {fmt_pct(ds['rate'])}; usable attempts: {fmt_int(ds['usable_rows'])}; minimum group size: {fmt_int(ds['min_n'])}; currency: {ws.currency}."
     )
 
-    if cfg["api_key"]:
+    if limit_reason:
+        llm_error = limit_reason
+        trace_lines.append(f"⚠ AI usage limit reached: {limit_reason}")
+        trace_lines.append("Answering with built-in rules instead (no language model used).")
+    elif cfg["api_key"]:
         try:
             msgs = [{"role": m["role"], "content": str(m["content"])} for m in history[-6:] if m.get("role") in ("user", "assistant")]
             msgs.append({"role": "user", "content": question})
@@ -961,4 +975,5 @@ async def run_analyst_chat_agent(
         "provider": "builtin",
         "model": "none",
         "llm_error": llm_error,
+        "ai_limited": bool(limit_reason),
     }

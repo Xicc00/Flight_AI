@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import WorkspaceContext, get_workspace_context, log_audit, require_admin
 from ..database import get_db
-from ..models import Experiment
+from ..models import AgentRun, Experiment
 from ..schemas import AgentChatRequest, AgentDraftRequest, TestLlmRequest
 from ..services.llm_gateway import (
     base_url_problem,
@@ -14,6 +14,7 @@ from ..services.llm_gateway import (
     run_analyst_chat_agent,
     run_weekly_planning_agent,
 )
+from ..services.guards import ai_guard
 from ..services.runtime_cache import get_parsed_dataset, get_scored_dataset
 from .analytics_router import _resolve_snap_and_model
 
@@ -77,7 +78,31 @@ async def api_draft_brief(
         past_exps=past_exps,
         focus_pattern_key=req.focus_pattern_key,
         language=req.language,
+        usage_key=f"user:{ctx.user.id}",
     )
+
+    # Keep a record of every draft: the Pilot Metrics page measures how many are approved and how the tests end.
+    brief = result.get("brief") or {}
+    run = AgentRun(
+        workspace_id=ctx.workspace.id,
+        dataset_id=snap.id,
+        user_name=f"{ctx.user.full_name} ({ctx.role})",
+        mode=result.get("mode", "rule_based"),
+        provider=str(result.get("provider", "builtin")),
+        model=str(result.get("model", "none")),
+        pattern_key=str(brief.get("pattern_key", "")),
+        pattern_label=str(brief.get("pattern_label", "")),
+        change_to_test=str(brief.get("change_to_test", "")),
+        relative_lift=float(brief.get("relative_lift") or 0.0),
+        tools_used_json=json.dumps(result.get("tools_used", [])),
+        brief_json=json.dumps(brief, default=str),
+        llm_error=result.get("llm_error"),
+    )
+    db.add(run)
+    db.flush()
+    result["run_id"] = run.id
+    if isinstance(result.get("brief"), dict):
+        result["brief"]["run_id"] = run.id
 
     log_audit(
         db,
@@ -120,7 +145,14 @@ async def api_analyst_chat(
         ws=ctx.workspace,
         past_exps=past_exps,
         language=req.language,
+        usage_key=f"user:{ctx.user.id}",
     )
+
+
+@router.get("/usage")
+def api_ai_usage(ctx: WorkspaceContext = Depends(get_workspace_context)):
+    """How much of the live-AI allowance the signed-in user and the server have used."""
+    return ai_guard.usage(f"user:{ctx.user.id}")
 
 
 @router.post("/test-connection")

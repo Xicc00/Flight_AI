@@ -1000,16 +1000,31 @@ def change_idea_for_filters(f: dict[str, str], past_experiments: Optional[list[d
     return "Show the full price including taxes and fees on the first results screen."
 
 
-def compute_ice_score(seg: dict[str, Any], fe: dict[str, Any]) -> dict[str, float]:
-    # Impact: scaled by bookings at stake (1..10)
-    impact = min(9.8, max(4.0, round(4.0 + math.log10(max(1.0, seg["at_stake"])) * 2.1, 1)))
-    # Confidence: higher when p-value is tiny & checkout lever
-    conf_base = 8.5 if seg["lever"] == "checkout" else (7.5 if seg["lever"] == "addon" else 6.0)
-    confidence = round(min(9.5, conf_base + (0.5 if seg["n"] >= 2000 else 0.0)), 1)
-    # Ease: higher when duration <= 6 weeks
-    ease = 8.5 if fe["weeks"] <= 6 else (7.0 if fe["weeks"] <= 8 else 5.0)
+ICE_RULES = (
+    "Impact = 4 + 2.1 × log10(bookings at stake), between 4 and 9.8. "
+    "Confidence = 4 + up to 4 points for statistical strength (−log10 p, capped) + 1 for a like-for-like comparison "
+    "+ 0.5 for 2,000+ attempts, at most 9.5. "
+    "Ease = 9 if the test fits in 6 weeks, 7.5 within 8 weeks, else 5; minus 1 for an add-on group and 2 for a "
+    "traveler-context group (harder to change at checkout). Score = average of the three."
+)
+
+
+def compute_ice_score(seg: dict[str, Any], fe: dict[str, Any]) -> dict[str, Any]:
+    """ICE priority from the evidence, not from fixed guesses. The rules are in ICE_RULES (shown in the app)."""
+    impact = min(9.8, max(4.0, round(4.0 + math.log10(max(1.0, seg.get("at_stake") or 0.0)) * 2.1, 1)))
+
+    p = max(float(seg.get("p") if seg.get("p") is not None else 1.0), 1e-300)
+    strength = min(4.0, max(0.0, (-math.log10(p) - 2.0) * 0.5))  # p = 0.01 → 0, p ≤ 1e-10 → 4
+    like = 1.0 if (seg.get("cmp") or {}).get("likeForLike") else 0.0
+    big = 0.5 if seg.get("n", 0) >= 2000 else 0.0
+    confidence = round(min(9.5, 4.0 + strength + like + big), 1)
+
+    ease = 9.0 if fe["weeks"] <= 6 else (7.5 if fe["weeks"] <= 8 else 5.0)
+    ease -= {"checkout": 0.0, "addon": 1.0}.get(seg.get("lever", "context"), 2.0)
+    ease = round(max(1.0, ease), 1)
+
     score = round((impact + confidence + ease) / 3.0, 1)
-    return {"impact": impact, "confidence": confidence, "ease": ease, "score": score}
+    return {"impact": impact, "confidence": confidence, "ease": ease, "score": score, "rules": ICE_RULES}
 
 
 def build_rule_brief(ds: dict[str, Any], seg: dict[str, Any]) -> dict[str, Any]:

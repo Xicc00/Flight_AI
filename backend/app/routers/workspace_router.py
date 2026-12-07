@@ -44,6 +44,8 @@ def serialize_workspace(db: Session, ws: Workspace, role: str) -> dict:
         "gross_margin_pct": ws.gross_margin_pct,
         "min_group_size": ws.min_group_size,
         "default_weeks": ws.default_weeks,
+        "hours_per_report": ws.hours_per_report if ws.hours_per_report is not None else 3.0,
+        "staff_cost_per_hour": ws.staff_cost_per_hour if ws.staff_cost_per_hour is not None else 25.0,
         "active_dataset_id": ws.active_dataset_id,
         "active_model_id": ws.active_model_id,
         "llm": {
@@ -83,6 +85,10 @@ def update_current_workspace(
         problem = base_url_problem(req.llm_base_url.strip() or None)
         if problem:
             raise HTTPException(status_code=400, detail=problem)
+    if req.hours_per_report is not None and not 0 <= req.hours_per_report <= 80:
+        raise HTTPException(status_code=400, detail="Hours per weekly report must be between 0 and 80.")
+    if req.staff_cost_per_hour is not None and not 0 <= req.staff_cost_per_hour <= 10000:
+        raise HTTPException(status_code=400, detail="Staff cost per hour must be between 0 and 10,000.")
     if req.name is not None and req.name.strip():
         ws.name = req.name.strip()
         changed.append("name")
@@ -101,6 +107,12 @@ def update_current_workspace(
     if req.default_weeks is not None and req.default_weeks >= 0.5:
         ws.default_weeks = float(req.default_weeks)
         changed.append("default_weeks")
+    if req.hours_per_report is not None and 0 <= req.hours_per_report <= 80:
+        ws.hours_per_report = float(req.hours_per_report)
+        changed.append("hours_per_report")
+    if req.staff_cost_per_hour is not None and 0 <= req.staff_cost_per_hour <= 10000:
+        ws.staff_cost_per_hour = float(req.staff_cost_per_hour)
+        changed.append("staff_cost_per_hour")
     if req.llm_provider is not None:
         ws.llm_provider = req.llm_provider.strip() or None
         changed.append("llm_provider")

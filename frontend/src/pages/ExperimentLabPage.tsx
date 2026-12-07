@@ -267,8 +267,13 @@ export const ExperimentLabPage: React.FC = () => {
                     <td className="py-4">
                       <div className="font-num font-extrabold text-sm">{t.exp_code}</div>
                       <span
-                        className="inline-block mt-1 rounded-md px-2 py-0.5 text-[10px] font-num font-bold text-[var(--accent-ink)]"
+                        className="inline-block mt-1 rounded-md px-2 py-0.5 text-[10px] font-num font-bold text-[var(--accent-ink)] cursor-help"
                         style={{ background: 'var(--accent)' }}
+                        title={
+                          zh
+                            ? `影响 ${t.ice?.impact} · 把握 ${t.ice?.confidence} · 难易 ${t.ice?.ease}。由服务器根据证据计算：影响看可多出的预订数，把握看 p 值、是否同类对比和样本量，难易看所需周数和改动类型。`
+                            : `Impact ${t.ice?.impact} · Confidence ${t.ice?.confidence} · Ease ${t.ice?.ease}. Scored by the server from the evidence: impact from bookings at stake, confidence from the p-value, like-for-like comparison and sample size, ease from the weeks needed and the kind of change.`
+                        }
                       >
                         ICE {t.ice?.score}/10
                       </span>
