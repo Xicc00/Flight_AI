@@ -16,6 +16,14 @@ def shot(page, name, full=False):
     print("frame", name)
 
 
+def to_top(page, text, offset=28):
+    page.get_by_text(text).first.evaluate(
+        "(el, o) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - o)", offset
+    )
+    page.wait_for_timeout(900)
+    page.mouse.move(5, 5)
+
+
 def nav(page, key):
     page.locator("nav button").nth(NAV.index(key)).click()
     page.wait_for_timeout(2500)
@@ -38,9 +46,9 @@ with sync_playwright() as p:
 
     page.get_by_role("button", name="AI: brief the team & draft messages").click()
     page.wait_for_timeout(3500)
-    page.get_by_text("Briefing for the team").scroll_into_view_if_needed()
-    page.evaluate("window.scrollBy(0, -90)")
+    page.get_by_text("Show tool calls").first.click()
     page.wait_for_timeout(5000)  # let the toast disappear
+    to_top(page, "Briefing for the team", 60)
     shot(page, "f03-briefing")
 
     page.get_by_text("Follow-up list (ranked by expected gain)").scroll_into_view_if_needed()
@@ -86,10 +94,18 @@ with sync_playwright() as p:
     shot(page, "f09-campaign-new")
 
     nav(page, "model")
-    page.get_by_text("Can the booking chances be trusted?").scroll_into_view_if_needed()
-    page.evaluate("window.scrollBy(0, -260)")
+    to_top(page, "Can the booking chances be trusted?", 40)
     page.wait_for_timeout(1200)
     shot(page, "f10-model")
+
+    nav(page, "copilot")
+    page.locator("form input[type=text]").fill("Who should we win back today, and how?")
+    page.get_by_role("button", name="Ask").click()
+    page.wait_for_timeout(6000)
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    page.mouse.move(5, 5)
+    page.wait_for_timeout(800)
+    shot(page, "f12-chat")
 
     nav(page, "pilot")
     shot(page, "f11-pilot")
