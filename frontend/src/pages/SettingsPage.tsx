@@ -5,7 +5,7 @@ import { SpotlightCard } from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
 
 const PROVIDER_DEFAULTS: Record<string, { model: string; baseUrl: string }> = {
-  gemini: { model: 'gemini-flash-latest', baseUrl: '' },
+  gemini: { model: 'gemini-4-hydrogen', baseUrl: '' },
   openai: { model: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1' },
   anthropic: { model: 'claude-3-5-sonnet-latest', baseUrl: '' },
   deepseek: { model: 'deepseek-chat', baseUrl: 'https://api.deepseek.com/v1' },
@@ -22,7 +22,7 @@ export const SettingsPage: React.FC = () => {
   const [margin, setMargin] = useState(12);
 
   const [provider, setProvider] = useState('gemini');
-  const [modelName, setModelName] = useState('gemini-flash-latest');
+  const [modelName, setModelName] = useState('gemini-4-hydrogen');
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [testResult, setTestResult] = useState<any>(null);
