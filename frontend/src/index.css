@@ -328,3 +328,18 @@ table td:last-child {
     scroll-behavior: auto !important;
   }
 }
+
+/* Brand mark: the original FlightPulse gradient, kept for the logo and tab icon only */
+.brand-mark {
+  background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 52%, #06b6d4 100%);
+  color: #ffffff;
+}
+.brand-ai {
+  background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 55%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+[data-theme="dark"] .brand-ai {
+  background-image: linear-gradient(135deg, #818cf8 0%, #a78bfa 55%, #22d3ee 100%);
+}

@@ -84,14 +84,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <motion.div
               whileHover={{ rotate: 14, scale: 1.1 }}
               transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-[var(--signal)] text-[var(--signal-ink)]"
+              className="brand-mark w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
             >
               <Plane className="w-5 h-5" />
             </motion.div>
             <div className="min-w-0">
               <div className="font-display font-extrabold text-base leading-tight truncate flex items-center gap-1.5">
                 <span>FlightPulse</span>
-                <span className="text-gradient-brand">AI</span>
+                <span className="brand-ai">AI</span>
               </div>
               <div className="text-[11px] truncate" style={{ color: 'var(--muted)' }}>
                 {t('brandSub')}
