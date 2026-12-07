@@ -5,10 +5,12 @@ from typing import Any, Optional
 from ..models import DatasetSnapshot, TrainedModel, Workspace
 from .analytics_engine import parse_and_validate_dataset
 from .ml_engine import load_forest_json, score_records_with_forest
+from .predict import build_context
 
 # Bounded in-memory LRU-like dict keyed by (dataset_id, min_n, weeks) and (dataset_id, min_n, model_id)
 _DATASET_CACHE: dict[tuple[int, int, float], dict[str, Any]] = {}
 _SCORE_CACHE: dict[tuple[int, int, int], dict[str, Any]] = {}
+_PRED_CACHE: dict[tuple[int, int, int], dict[str, Any]] = {}
 
 
 _LEGACY_SIMULATED_NAMES = {"ota_telemetry_enriched_6k.csv"}
@@ -30,6 +32,9 @@ def invalidate_dataset_cache(dataset_id: int) -> None:
     for k in list(_SCORE_CACHE.keys()):
         if k[0] == dataset_id:
             _SCORE_CACHE.pop(k, None)
+    for k in list(_PRED_CACHE.keys()):
+        if k[0] == dataset_id:
+            _PRED_CACHE.pop(k, None)
 
 
 def get_parsed_dataset(snap: DatasetSnapshot) -> dict[str, Any]:
@@ -92,3 +97,22 @@ def get_scored_dataset(snap: DatasetSnapshot, model_row: Optional[TrainedModel])
             _SCORE_CACHE.pop(next(iter(_SCORE_CACHE)))
         _SCORE_CACHE[skey] = scored
     return forest, scored
+
+
+def get_prediction_context(snap: DatasetSnapshot, model_row: Optional[TrainedModel]) -> tuple[Optional[dict[str, Any]], Optional[dict[str, Any]]]:
+    """(forest, context) with calibrated booking chances for every attempt, or (None, None)."""
+    forest, scored = get_scored_dataset(snap, model_row)
+    if scored is None or model_row is None:
+        return None, None
+    ds = get_parsed_dataset(snap)
+    key = (snap.id, snap.min_n, model_row.id)
+    ctx = _PRED_CACHE.get(key)
+    if ctx is None:
+        ys = {int(r["y"]) for r in ds["records"]}
+        if ys != {0, 1}:
+            return forest, None
+        ctx = build_context(ds, scored)
+        if len(_PRED_CACHE) > 8:
+            _PRED_CACHE.pop(next(iter(_PRED_CACHE)))
+        _PRED_CACHE[key] = ctx
+    return forest, ctx

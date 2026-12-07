@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import WorkspaceContext, get_workspace_context, log_audit
 from ..database import get_db
-from ..models import AgentRun, DatasetSnapshot, TrainedModel, WeeklyReport, Workspace
+from ..models import AgentRun, Campaign, DatasetSnapshot, TrainedModel, WeeklyReport, Workspace
 from ..services.analytics_engine import (
     build_rule_brief,
     candidate_patterns,
@@ -28,7 +28,9 @@ from ..services.analytics_engine import (
 from ..services.ml_engine import compute_segment_drivers
 from ..services.pilot_metrics import iso_week
 from ..services.report import build_report_payload, render_report_html
-from ..services.runtime_cache import get_parsed_dataset, get_scored_dataset
+from ..services import actions as actions_svc
+from ..services import predict as predict_svc
+from ..services.runtime_cache import get_parsed_dataset, get_prediction_context, get_scored_dataset
 from .dataset_router import serialize_snapshot
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
@@ -122,10 +124,60 @@ def build_current_report_payload(
     model_check = compute_segment_drivers(scored, seg) if (scored is not None and seg is not None) else None
     country_check = same_country_check(ds, seg) if seg is not None else None
     seg_out = {k: v for k, v in seg.items() if k != "idx"} if seg is not None else None
-    return build_report_payload(
+    payload = build_report_payload(
         workspace_name=ws.name, snap_info=snap_info, ds=ds, seg=seg_out, brief=brief, candidates=cands,
         model_info=model_info, model_check=model_check, country_check=country_check, created_by=created_by, now=now,
     )
+    payload["winback"] = winback_summary(ws, snap, model_row, ds)
+    payload["campaign"] = last_measured_campaign(db, ws.id)
+    return payload
+
+
+def winback_summary(ws: Workspace, snap: DatasetSnapshot, model_row: Optional[TrainedModel], ds: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Headline numbers of the win-back plan and the top of the list, for the report."""
+    import numpy as np
+
+    if model_row is None:
+        return None
+    _forest, pctx = get_prediction_context(snap, model_row)
+    if pctx is None:
+        return None
+    econ = actions_svc.load_economics(ws.action_settings_json)
+    values = actions_svc.booking_values(ds, ws.avg_booking_value, ws.gross_margin_pct)
+    cands = np.where(pctx["y"] == 0)[0]
+    plan = actions_svc.build_plan(pctx["p"], cands, econ, values, days=float(ds.get("weeks") or 4.0) * 7.0)
+    top = []
+    for r in actions_svc.plan_rows(plan, cands, 0, 10):
+        rec = pctx["records"][r["idx"]]
+        reasons = [x for x in predict_svc.top_reasons(pctx, r["idx"], 3) if x["effect"] > 0]
+        reason = f"{reasons[0]['label']}: {reasons[0]['value']} (+{100 * reasons[0]['effect']:.0f} pts)" if reasons else ""
+        top.append({"idx": r["idx"], "chance": r["chance"], "action": r["action"], "route": rec["route"], "market": rec["market"], "reason": reason})
+    pub = actions_svc.public_plan(plan)
+    return {
+        "candidates": pub["candidates"],
+        "contacts": pub["contacts"],
+        "expected_bookings": pub["expected_bookings"],
+        "expected_gain": pub["expected_gain"],
+        "expected_gain_per_month": pub["expected_gain_per_month"],
+        "by_action": pub["by_action"],
+        "top": top,
+        "assumptions": econ["actions"],
+        "booking_value": values["booking_value"],
+        "margin_pct": values["margin_pct"],
+        "value_source": values["source"],
+        "in_sample": model_row.dataset_id == snap.id,
+    }
+
+
+def last_measured_campaign(db: Session, ws_id: int) -> Optional[dict[str, Any]]:
+    from .actions_router import serialize_campaign
+
+    rows = db.query(Campaign).filter(Campaign.workspace_id == ws_id, Campaign.results_json.isnot(None)).order_by(Campaign.id.desc()).all()
+    if not rows:
+        return None
+    real = [c for c in rows if not c.is_demo]
+    s = serialize_campaign((real or rows)[0])
+    return {k: s[k] for k in ("code", "name", "is_demo", "measured")}
 
 
 def save_report(db: Session, ws: Workspace, payload: dict[str, Any], created_by: str) -> WeeklyReport:

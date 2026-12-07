@@ -4,14 +4,17 @@ import { CheckCircle2 } from 'lucide-react';
 import { CsvUploadModal } from './components/CsvUploadModal';
 import { Layout } from './components/Layout';
 import { AppProvider, useApp } from './context/AppContext';
+import { CampaignsPage } from './pages/CampaignsPage';
 import { CopilotPage } from './pages/CopilotPage';
 import { DataHubPage } from './pages/DataHubPage';
 import { ExperimentLabPage } from './pages/ExperimentLabPage';
+import { ExplainPage } from './pages/ExplainPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModelStudioPage } from './pages/ModelStudioPage';
 import { PilotMetricsPage } from './pages/PilotMetricsPage';
 import { SegmentExplorerPage } from './pages/SegmentExplorerPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TodayPage } from './pages/TodayPage';
 import { WeeklyBriefPage } from './pages/WeeklyBriefPage';
 
 const AppShell: React.FC = () => {
@@ -47,6 +50,9 @@ const AppShell: React.FC = () => {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
+            {activeTab === 'today' && <TodayPage />}
+            {activeTab === 'explain' && <ExplainPage />}
+            {activeTab === 'campaigns' && <CampaignsPage />}
             {activeTab === 'week' && (
               <WeeklyBriefPage
                 initialPatternKey={jumpPatternKey}

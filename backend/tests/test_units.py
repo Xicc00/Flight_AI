@@ -266,3 +266,147 @@ def test_job_schedule():
         assert not due("weekly_report", monday - timedelta(hours=1), {})
         assert due("weekly_report", monday + timedelta(days=2), {})  # catches up if the server was down
         assert not due("weekly_report", monday, {"weekly_report": "2026-W50"})
+
+
+# --- prediction, explanation and win-back decisions ----------------------------------------------
+
+def _bundled_context():
+    import json as _json
+
+    from app.services import predict
+    from app.services.analytics_engine import parse_and_validate_dataset
+    from app.services.ml_engine import score_records_with_forest
+
+    base = Path(__file__).resolve().parent.parent / "data"
+    ds = parse_and_validate_dataset((base / "customer_booking.csv").read_bytes())
+    forest = _json.loads((base / "forest.json").read_text(encoding="utf-8"))
+    return ds, forest, predict.build_context(ds, score_records_with_forest(ds["records"], forest))
+
+
+def test_calibration_reasons_and_what_if_on_bundled_data():
+    import numpy as np
+
+    from app.services import predict
+
+    ds, forest, ctx = _bundled_context()
+    p, y = ctx["p"], ctx["y"]
+    # Calibrated chances are probabilities that match observed booking rates
+    assert p.min() >= 0 and p.max() <= 1
+    rel = predict.reliability(p, y)
+    assert len(rel["bins"]) == 10 and rel["ece"] < 0.02
+    assert abs(float(p.mean()) - float(y.mean())) < 0.005
+    # Monotone: a higher model score never gives a lower chance
+    order = np.argsort(ctx["scored"]["scores"])
+    assert np.all(np.diff(p[order]) >= -1e-12)
+    # Ranking power: the top fifth holds far more than a fifth of bookings
+    gains = predict.gains_curve(ctx["scored"]["scores"], y)
+    assert gains[4]["share_attempts"] == 0.2 and gains[4]["share_bookings"] > 0.4
+
+    # Reasons add up to the difference from a typical attempt
+    ex = predict.explain_attempt(ctx, 123)
+    assert len(ex["reasons"]) == 13
+    total = sum(r["effect"] for r in ex["reasons"]) + ex["other"]
+    assert abs(total - (ex["chance"] - ex["typical_chance"])) < 0.002
+    assert abs(ex["other"]) < 0.01
+
+    # What-if with the same attempt reproduces its chance; a change moves it
+    rec = dict(ctx["records"][123])
+    same = predict.score_new_records([predict.attempt_from_input(rec)], forest, ctx)["rows"][0]
+    assert abs(same["chance"] - ex["chance"]) < 1e-4  # ex["chance"] is rounded to 4 decimals
+    rec2 = dict(rec, bag=1 - rec["bag"], lead=5 if rec["lead"] > 100 else 300)
+    moved = predict.score_new_records([predict.attempt_from_input(rec2)], forest, ctx)["rows"][0]
+    assert moved["chance"] != ex["chance"]
+    try:
+        predict.attempt_from_input(dict(rec, hour=30))
+        raise AssertionError("hour 30 must be rejected")
+    except ValueError:
+        pass
+
+    effects = predict.global_effects(ctx)
+    assert {e["factor"] for e in effects} == {k for k, _ in predict.REASON_GROUPS}
+    lead = next(e for e in effects if e["factor"] == "lead")
+    assert [b["value"] for b in lead["buckets"]][0] == "0–7 days"
+
+
+def test_winback_plan_economics():
+    import numpy as np
+
+    from app.services import actions
+
+    ds, forest, ctx = _bundled_context()
+    econ = actions.load_economics(None)
+    values = actions.booking_values(ds, 420.0, 12.0)
+    assert values["source"] == "assumption" and abs(values["margin_value"] - 50.4) < 1e-9
+    cands = np.where(ctx["y"] == 0)[0]
+    plan = actions.build_plan(ctx["p"], cands, econ, values, days=28.0)
+    ba = plan["by_action"]
+    assert plan["candidates"] == 41800 and plan["contacts"] == sum(v["contacts"] for v in ba.values())
+    assert ba["agent_call"]["contacts"] <= 40 * 28
+    # Higher chance → more expensive follow-up: calls ≥ price lock ≥ reminder
+    assert ba["agent_call"]["min_chance"] >= ba["price_lock"]["avg_chance"] >= ba["reminder"]["avg_chance"]
+    assert plan["expected_gain"] > 0 and plan["roi"] > 0
+    rows = actions.plan_rows(plan, cands, 0, 30)
+    assert [r["rank"] for r in rows] == list(range(1, 31))
+    assert all(rows[i]["expected_gain"] >= rows[i + 1]["expected_gain"] for i in range(29))
+    assert all(r["action"] == "reminder" for r in actions.plan_rows(plan, cands, 0, 20, "reminder"))
+    # Every chosen action is the most profitable one (unless calls were capped)
+    for r in rows:
+        assert r["expected_gain"] > 0
+
+    # Call capacity moves the rest to the next-best action
+    capped = actions.build_plan(ctx["p"], cands, dict(econ, call_capacity=1), values, days=28.0)
+    assert capped["by_action"]["agent_call"]["contacts"] <= 28
+    assert capped["by_action"]["price_lock"]["contacts"] > ba["price_lock"]["contacts"]
+    # A budget keeps only the best attempts
+    small = actions.build_plan(ctx["p"], cands, econ, values, days=28.0, max_contacts=100)
+    assert small["contacts"] == 100 and small["expected_gain"] < plan["expected_gain"]
+
+    # Nothing pays when contacts cost more than any booking is worth
+    pricey = actions.validate_economics({"actions": {a: {"cost": 999} for a in actions.ACTION_KEYS}}, econ)
+    none = actions.build_plan(ctx["p"], cands, pricey, values, days=28.0)
+    assert none["contacts"] == 0 and none["no_action"] == len(cands)
+
+
+def test_economics_validation_and_holdout():
+    from app.services import actions
+
+    econ = actions.load_economics(None)
+    for bad in ({"holdout_pct": 0.9}, {"call_capacity": -1}, {"actions": {"reminder": {"effectiveness": 1.5}}}, {"actions": {"fax": {"cost": 1}}}):
+        try:
+            actions.validate_economics(bad, econ)
+            raise AssertionError(f"{bad} must be rejected")
+        except ValueError:
+            pass
+    upd = actions.validate_economics({"actions": {"reminder": {"effectiveness": 0.08}}, "call_capacity": 10}, econ)
+    assert upd["actions"]["reminder"]["effectiveness"] == 0.08 and upd["call_capacity"] == 10
+    saved = actions.load_economics(__import__("json").dumps(upd))
+    assert saved["actions"]["reminder"]["effectiveness"] == 0.08
+
+    h1 = actions.assign_holdout(1000, 0.1, seed=7)
+    h2 = actions.assign_holdout(1000, 0.1, seed=7)
+    assert h1.sum() == 100 and (h1 == h2).all()
+
+
+def test_campaign_measurement():
+    from app.services import actions
+
+    econ = actions.load_economics(None)
+    values = {"booking_value": 420.0, "margin_pct": 12.0, "margin_value": 50.4, "source": "assumption"}
+    summary = {"by_action": {"reminder": {"avg_chance": 0.115}, "agent_call": {"avg_chance": 0.55}, "price_lock": {"avg_chance": 0.39}}}
+    results = {
+        "reminder": {"contacted": 6300, "contacted_booked": 150, "holdout": 700, "holdout_booked": 7},
+        "agent_call": {"contacted": 252, "contacted_booked": 35, "holdout": 28, "holdout_booked": 1},
+        "price_lock": {"contacted": 750, "contacted_booked": 41, "holdout": 84, "holdout_booked": 2},
+    }
+    m = actions.campaign_results(summary, results, econ, values)
+    r = m["by_action"]["reminder"]
+    assert r["verdict"] == "worked" and r["p_value"] < 0.05
+    assert abs(r["uplift"] - (150 / 6300 - 7 / 700)) < 1e-4
+    assert abs(r["measured_effectiveness"] - r["uplift"] / 0.115) < 1e-3
+    assert m["by_action"]["agent_call"]["verdict"] == "too_small"
+    assert m["by_action"]["price_lock"]["verdict"] == "no_clear_effect"
+    assert m["incremental_bookings"] > 0 and m["cost"] > 0
+
+    msgs = actions.rule_messages("en", {"price_lock": ["route", "bag"]})
+    assert "this route" in msgs["price_lock"]["body"]
+    assert set(actions.rule_messages("zh", {})) == {"reminder", "price_lock", "agent_call"}

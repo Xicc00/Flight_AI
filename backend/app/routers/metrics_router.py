@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import WorkspaceContext, get_workspace_context
 from ..database import get_db
-from ..models import AgentRun, DatasetSnapshot, Experiment, TrainedModel, WeeklyReport
+from ..models import AgentRun, Campaign, DatasetSnapshot, Experiment, TrainedModel, WeeklyReport
 from ..services.analytics_engine import DIMS_META
 from ..services.guards import ai_guard
 from ..services.pilot_metrics import compute_pilot_metrics, data_drift, model_health_verdict, ranking_quality
@@ -51,7 +51,10 @@ def pilot_metrics(ctx: WorkspaceContext = Depends(get_workspace_context), db: Se
     ]
     hours = ws.hours_per_report if ws.hours_per_report is not None else 3.0
     cost = ws.staff_cost_per_hour if ws.staff_cost_per_hour is not None else 25.0
-    out = compute_pilot_metrics(exps, runs, reports, hours, cost)
+    from .actions_router import serialize_campaign
+
+    camps = [serialize_campaign(c) for c in db.query(Campaign).filter(Campaign.workspace_id == ws.id).all()]
+    out = compute_pilot_metrics(exps, runs, reports, hours, cost, campaigns=camps)
     out["ai_usage"] = ai_guard.usage(f"user:{ctx.user.id}")
     out["currency"] = ws.currency
     return out

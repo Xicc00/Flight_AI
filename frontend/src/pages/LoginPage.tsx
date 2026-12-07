@@ -127,17 +127,17 @@ export const LoginPage: React.FC = () => {
             <h1 className={`font-display text-[34px] sm:text-[44px] font-bold leading-[1.15] ${zh ? '' : 'max-w-[18ch]'}`}>
               {zh ? (
                 <>
-                  <span className="block">找到机票预订在哪里流失，</span>
-                  <span className="block">再用实验验证改法。</span>
+                  <span className="block">找出还能追回的机票订单，</span>
+                  <span className="block">知道为什么，也知道怎么追。</span>
                 </>
               ) : (
-                'Find where flight bookings drop off, then test a fix.'
+                'Win back the flight bookings you are about to lose.'
               )}
             </h1>
             <p className="text-[15px] sm:text-base max-w-[60ch] leading-relaxed" style={{ color: 'var(--muted)' }}>
               {zh
-                ? '上传预订导出数据，FlightPulse 会对比不同旅客群体，找出差距最大的一组，并写好一份能交给经理审批的 A/B 实验方案。所有数字都由代码计算，不由 AI 编写。'
-                : 'Upload a booking export. FlightPulse compares traveler groups, finds the biggest gap and drafts an A/B test a manager can approve. Every number is calculated by code, not written by AI.'}
+                ? 'FlightPulse 用机器学习预测每一次没完成的预订还会不会买，解释原因，并算出最划算的跟进方式：客服电话、锁价还是提醒。随机对照组证明跟进到底多带来了多少订单。数字都由代码计算，AI 负责写简报和文案。'
+                : 'FlightPulse predicts whether each unfinished booking would still buy, explains why, and picks the follow-up that pays most: an agent call, a price lock or a reminder. A random hold-out group proves how many bookings the follow-up really added. Code computes every number; AI writes the briefing and messages.'}
             </p>
           </div>
 

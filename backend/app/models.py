@@ -45,6 +45,8 @@ class Workspace(Base):
     # Pilot assumptions (Lean Canvas: hours saved per report, staff cost per hour)
     hours_per_report = Column(Float, default=3.0)
     staff_cost_per_hour = Column(Float, default=25.0)
+    # Follow-up economics (cost, win-back rate and incentive per action; call capacity; hold-out share)
+    action_settings_json = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utcnow)
 
     members = relationship("WorkspaceMember", back_populates="workspace", cascade="all, delete-orphan")
@@ -234,3 +236,31 @@ class WeeklyReport(Base):
     created_by_name = Column(String(255), default="System")
     report_json = Column(Text, default="{}")
     created_at = Column(DateTime, default=utcnow, index=True)
+
+
+class Campaign(Base):
+    """A win-back campaign: the follow-up plan for abandoned attempts, with a random hold-out group,
+    and the measured result (contacted vs hold-out) once it is recorded."""
+
+    __tablename__ = "campaigns"
+
+    id = Column(Integer, primary_key=True, index=True)
+    workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), index=True, nullable=False)
+    code = Column(String(32), nullable=False)  # CMP-001
+    name = Column(String(255), default="")
+    dataset_id = Column(Integer, nullable=True)
+    model_id = Column(Integer, nullable=True)
+    status = Column(String(32), default="Pending approval")  # Pending approval | Running | Finished | Rejected
+    holdout_pct = Column(Float, default=0.10)
+    economics_json = Column(Text, default="{}")  # assumptions used for the plan
+    values_json = Column(Text, default="{}")  # booking value and margin used
+    summary_json = Column(Text, default="{}")  # expected numbers per action, contacts and hold-out sizes
+    rows_json = Column(Text, default="[]")  # [attempt idx, action index, chance, hold-out 0/1]
+    results_json = Column(Text, nullable=True)  # recorded outcome per action
+    note = Column(Text, default="")
+    created_by_name = Column(String(255), default="")
+    approved_by_name = Column(String(255), nullable=True)
+    is_demo = Column(Boolean, default=False)
+    agent_run_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+    finished_at = Column(DateTime, nullable=True)

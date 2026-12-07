@@ -64,7 +64,9 @@ def compute_pilot_metrics(
     hours_per_report: float,
     staff_cost_per_hour: float,
     now: Optional[datetime] = None,
+    campaigns: Optional[list[dict[str, Any]]] = None,
 ) -> dict[str, Any]:
+    """`campaigns`: serialized win-back campaigns (with their `measured` results)."""
     now = now or datetime.now(timezone.utc)
     example_count = sum(1 for e in experiments if e.get("is_demo"))
     real = [e for e in experiments if not e.get("is_demo")]
@@ -104,7 +106,11 @@ def compute_pilot_metrics(
             "win_rate": (g_win / len(g_out)) if g_out else None,
         }
 
-    run_ids_logged = {e.get("agent_run_id") for e in real if e.get("agent_run_id")}
+    camps = campaigns or []
+    real_camps = [c for c in camps if not c.get("is_demo")]
+    run_ids_logged = {e.get("agent_run_id") for e in real if e.get("agent_run_id")} | {
+        c.get("agent_run_id") for c in real_camps if c.get("agent_run_id")
+    }
     live_runs = sum(1 for r in runs if r.get("mode") == "live_llm")
     rejection_notes = [
         {"exp_code": e.get("exp_code"), "pattern_label": e.get("pattern_label"), "note": (e.get("approval_note") or "").strip()}
@@ -130,8 +136,30 @@ def compute_pilot_metrics(
     exp_weeks = Counter(iso_week(d) for d in (_as_dt(e.get("created_at")) for e in real) if d)
     rep_weeks = Counter(iso_week(d) for d in report_dates)
 
+    measured = [c["measured"] for c in real_camps if c.get("measured")]
+    camp_dates = [d for d in (_as_dt(c.get("created_at")) for c in real_camps) if d]
+    camp_months = max(1.0, ((now - min(camp_dates)).days / 30.44)) if camp_dates else 0.0
+    inc_profit = sum(m.get("incremental_profit") or 0.0 for m in measured)
+    camp_cost = sum(m.get("cost") or 0.0 for m in measured)
+    monthly_inc_profit = (inc_profit / camp_months) if camp_months else 0.0
+    campaigns_out = {
+        "logged": len(real_camps),
+        "examples_excluded": len(camps) - len(real_camps),
+        "running": sum(1 for c in real_camps if c.get("status") == "Running"),
+        "finished": len(measured),
+        "contacts": sum((c.get("summary") or {}).get("contacts", 0) for c in real_camps if c.get("measured")),
+        "incremental_bookings": round(sum(m.get("incremental_bookings") or 0.0 for m in measured), 1),
+        "incremental_profit": round(inc_profit, 2),
+        "cost": round(camp_cost, 2),
+        "roi": round(inc_profit / camp_cost, 2) if camp_cost > 0 else None,
+        "monthly_incremental_profit": round(monthly_inc_profit, 2),
+        "covers_fee": (monthly_inc_profit >= PRICE_PER_MONTH_USD) if measured else None,
+        "worked_actions": sorted({a for m in measured for a, v in (m.get("by_action") or {}).items() if v.get("verdict") == "worked"}),
+    }
+
     return {
-        "example_entries_excluded": example_count,
+        "example_entries_excluded": example_count + (len(camps) - len(real_camps)),
+        "campaigns": campaigns_out,
         "experiments": {
             "logged": len(real),
             "by_status": dict(by_status),

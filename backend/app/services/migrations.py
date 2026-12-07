@@ -31,6 +31,7 @@ MIGRATIONS: list[tuple[str, Callable[[Connection], None]]] = [
     ("2026-12-07-01-experiments-agent-run-id", _add_column("experiments", "agent_run_id", "INTEGER")),
     ("2026-12-07-02-workspaces-hours-per-report", _add_column("workspaces", "hours_per_report", "FLOAT DEFAULT 3.0")),
     ("2026-12-07-03-workspaces-staff-cost", _add_column("workspaces", "staff_cost_per_hour", "FLOAT DEFAULT 25.0")),
+    ("2026-12-07-04-workspaces-action-settings", _add_column("workspaces", "action_settings_json", "TEXT")),
 ]
 
 

@@ -977,3 +977,128 @@ async def run_analyst_chat_agent(
         "llm_error": llm_error,
         "ai_limited": bool(limit_reason),
     }
+
+
+# --- Win-back planning agent -------------------------------------------------------------------
+
+RECOVERY_AGENT_SYSTEM_PROMPT = """You are the win-back planning agent inside "FlightPulse AI", used by the e-commerce team of an online travel agency.
+A machine-learning model has scored every flight booking attempt that did not end in a booking, and code has chosen the
+most profitable follow-up for each (agent call, 24-hour price lock, or reminder). Your job is to brief the team and write
+the follow-up messages.
+
+Work in this order, using the tools:
+1. get_plan_summary: the plan, its expected result and the assumptions behind it.
+2. get_group_profile for each action (agent_call, price_lock, reminder): who is in the group and which factors raise their booking chance.
+3. get_campaign_results: what earlier campaigns measured against their hold-out groups (may be empty).
+
+Rules: use only numbers returned by the tools and never invent numbers. Say clearly that win-back rates are assumptions until a
+campaign measures them. Messages must be honest (no fake urgency, no invented discounts beyond the price lock the plan offers),
+short, and refer to what the traveler actually chose (route, baggage, seat, date) when the group profile supports it.
+
+When finished, reply with ONLY one JSON object (no markdown code fence) with these keys:
+briefing (4-6 sentences for the team), risks (list of 1-3 short strings),
+messages: {"reminder": {"subject","body"}, "price_lock": {"subject","body"}, "agent_call": {"subject","body"}}
+where agent_call.body is a short call script."""
+
+
+async def run_recovery_agent(
+    ws: Workspace,
+    plan_summary: dict[str, Any],
+    group_profiles: dict[str, Any],
+    campaign_results: list[dict[str, Any]],
+    fallback_briefing: str,
+    fallback_messages: dict[str, Any],
+    language: str = "en",
+    usage_key: Optional[str] = None,
+) -> dict[str, Any]:
+    trace_lines: list[str] = ["Win-back agent started"]
+    called: list[str] = []
+
+    def _tool(name: str, fn: Callable[[dict[str, Any]], Any]) -> Callable[[dict[str, Any]], Any]:
+        def run(args: dict[str, Any]) -> Any:
+            called.append(name)
+            trace_lines.append(f"→ {name}({json.dumps(args, ensure_ascii=False)})")
+            return fn(args)
+
+        return run
+
+    declarations = [
+        {"name": "get_plan_summary", "description": "The follow-up plan: contacts and expected bookings, cost and gain per action, plus the assumptions (cost, win-back rate, incentive) and booking value.", "parameters": {"type": "object", "properties": {}}},
+        {
+            "name": "get_group_profile",
+            "description": "Profile of the attempts assigned to one action: size, average booking chance, factors that raise their chance most, common routes/markets, add-on shares.",
+            "parameters": {"type": "object", "properties": {"action": {"type": "string", "enum": ["agent_call", "price_lock", "reminder"]}}, "required": ["action"]},
+        },
+        {"name": "get_campaign_results", "description": "Measured results of finished campaigns (contacted vs hold-out) per action.", "parameters": {"type": "object", "properties": {}}},
+    ]
+    executors = {
+        "get_plan_summary": _tool("get_plan_summary", lambda a: plan_summary),
+        "get_group_profile": _tool("get_group_profile", lambda a: group_profiles.get(str(a.get("action")), {"error": "unknown action"})),
+        "get_campaign_results": _tool("get_campaign_results", lambda a: campaign_results),
+    }
+
+    cfg = resolve_llm_config(ws)
+    llm_error: Optional[str] = None
+    limit_reason = ai_guard.consume(usage_key) if (cfg["api_key"] and usage_key) else None
+    lang_note = " Write briefing, risks and messages in Simplified Chinese." if language == "zh" else " Write in English."
+
+    if limit_reason:
+        llm_error = limit_reason
+        trace_lines.append(f"⚠ AI usage limit reached: {limit_reason}")
+    elif cfg["api_key"]:
+        try:
+            trace_lines.append(f"Using live LLM gateway: {cfg['provider']} / {cfg['model']}")
+            text = await execute_llm_with_tools(
+                cfg,
+                RECOVERY_AGENT_SYSTEM_PROMPT,
+                [{"role": "user", "content": "Brief the team on today's win-back plan and write the three follow-up messages." + lang_note}],
+                declarations,
+                executors,
+            )
+            out = _extract_json_obj(text)
+            msgs = out.get("messages") or {}
+            messages = {}
+            for a in ("reminder", "price_lock", "agent_call"):
+                m = msgs.get(a) or {}
+                messages[a] = {
+                    "subject": str(m.get("subject") or fallback_messages[a]["subject"])[:200],
+                    "body": str(m.get("body") or fallback_messages[a]["body"])[:1500],
+                }
+            trace_lines.append("Agent finished. All numbers come from the tools.")
+            return {
+                "briefing": str(out.get("briefing") or fallback_briefing)[:2000],
+                "risks": [str(r)[:300] for r in (out.get("risks") or [])][:3],
+                "messages": messages,
+                "mode": "live_llm",
+                "provider": cfg["provider"],
+                "model": cfg["model"],
+                "tools_used": list(dict.fromkeys(called)),
+                "trace": "\n".join(trace_lines),
+                "llm_error": None,
+                "ai_limited": False,
+            }
+        except Exception as exc:
+            llm_error = str(exc)[:300]
+            trace_lines.append(f"⚠ Live LLM call failed: {llm_error}")
+    else:
+        trace_lines.append("No LLM API key configured: using the built-in briefing and message templates (no language model used).")
+
+    for name, fn in executors.items():
+        if name == "get_group_profile":
+            for a in ("agent_call", "price_lock", "reminder"):
+                fn({"action": a})
+        else:
+            fn({})
+    trace_lines.append("Rule-based briefing finished. Numbers computed by code.")
+    return {
+        "briefing": fallback_briefing,
+        "risks": [],
+        "messages": fallback_messages,
+        "mode": "rule_based",
+        "provider": "builtin",
+        "model": "none",
+        "tools_used": list(dict.fromkeys(called)),
+        "trace": "\n".join(trace_lines),
+        "llm_error": llm_error,
+        "ai_limited": bool(limit_reason),
+    }

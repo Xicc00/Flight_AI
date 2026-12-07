@@ -81,7 +81,18 @@ export interface DatasetSnapshotItem {
   created_at: string;
 }
 
-export type NavTab = 'week' | 'check' | 'compare' | 'model' | 'lab' | 'copilot' | 'pilot' | 'settings';
+export type NavTab =
+  | 'today'
+  | 'explain'
+  | 'campaigns'
+  | 'model'
+  | 'check'
+  | 'week'
+  | 'compare'
+  | 'lab'
+  | 'copilot'
+  | 'pilot'
+  | 'settings';
 
 interface AppContextType {
   loadingAuth: boolean;
@@ -91,6 +102,9 @@ interface AppContextType {
   datasets: DatasetSnapshotItem[];
   activeTab: NavTab;
   setActiveTab: (t: NavTab) => void;
+  /** Attempt to open on the "Booking chance & reasons" page (set from the win-back list). */
+  focusAttempt: number | null;
+  openAttempt: (idx: number) => void;
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (key: string) => string;
@@ -117,7 +131,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [workspace, setWorkspace] = useState<WorkspaceDetail | null>(null);
   const [datasets, setDatasets] = useState<DatasetSnapshotItem[]>([]);
-  const [activeTab, setActiveTab] = useState<NavTab>('week');
+  const [activeTab, setActiveTab] = useState<NavTab>('today');
+  const [focusAttempt, setFocusAttempt] = useState<number | null>(null);
+  const openAttempt = (idx: number) => {
+    setFocusAttempt(idx);
+    setActiveTab('explain');
+  };
   const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem('flightpulse.lang') as Lang) || 'en');
   const [theme, setTheme] = useState<'light' | 'dark'>(
     () => (localStorage.getItem('flightpulse.theme.v4') as 'light' | 'dark') || 'light'
@@ -244,6 +263,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         datasets,
         activeTab,
         setActiveTab,
+        focusAttempt,
+        openAttempt,
         lang,
         setLang,
         t,

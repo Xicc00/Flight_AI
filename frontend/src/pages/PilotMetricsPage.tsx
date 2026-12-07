@@ -157,24 +157,64 @@ export const PilotMetricsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <SpotlightCard className="p-6 space-y-2">
-        <span className="text-xs font-medium text-[var(--muted)]">{zh ? '步骤 6 · 试点验证' : 'Step 6 · Pilot evidence'}</span>
+        <span className="text-xs font-medium text-[var(--muted)]">{zh ? '经营 · 试点验证' : 'Business · Pilot evidence'}</span>
         <h2 className="font-display text-xl font-extrabold">
           {zh ? '这个工具真的有用吗？用真实使用记录回答' : 'Is the assistant working? Answered from real usage'}
         </h2>
         <p className="text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
           {zh
-            ? '这里是精益画布上的关键指标：建议被批准的比例、实验的胜率、AI 草稿被采用的比例、节省的分析时间，以及模型在新数据上是否还可靠。所有数字都来自这个工作空间的记录，由代码计算。'
-            : 'These are the key metrics from the Lean Canvas: how often suggestions are approved, how often tests win, how many AI drafts become real tests, analyst time saved, and whether the model still holds up on new data. Every number comes from this workspace’s records and is computed by code.'}
+            ? '这里是精益画布上的关键指标：挽回活动和对照组相比真实多出的订单和利润、实验胜率、AI 草稿被采用的比例、节省的分析时间，以及模型在新数据上是否还可靠。所有数字都来自这个工作空间的记录，由代码计算。'
+            : 'These are the key metrics from the Lean Canvas: extra bookings and profit that win-back campaigns really added compared with their hold-out groups, test win rate, how many AI drafts are used, analyst time saved, and whether the model still holds up on new data. Every number comes from this workspace’s records and is computed by code.'}
           {pilot.example_entries_excluded > 0 && (
             <>
               {' '}
               {zh
-                ? `示例条目（${pilot.example_entries_excluded} 条，如 EXP-001）不计入。`
-                : `Example entries (${pilot.example_entries_excluded}, e.g. EXP-001) are not counted.`}
+                ? `示例条目（${pilot.example_entries_excluded} 条，如 EXP-001、CMP-001）不计入。`
+                : `Example entries (${pilot.example_entries_excluded}, e.g. EXP-001 and CMP-001) are not counted.`}
             </>
           )}
         </p>
       </SpotlightCard>
+
+      {/* Win-back campaigns: the main value claim, measured against hold-out groups */}
+      {pilot.campaigns && (
+        <SpotlightCard className="p-6 space-y-3">
+          <h3 className="font-display text-base font-bold">{zh ? '挽回活动：和对照组比，真实多出了多少？' : 'Win-back campaigns: what they really added (vs hold-out)'}</h3>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+            <div className="rounded-xl border p-3" style={{ borderColor: 'var(--line)' }}>
+              <div className="text-xs" style={{ color: 'var(--muted)' }}>{zh ? '已完成的活动' : 'Finished campaigns'}</div>
+              <div className="font-num font-bold">
+                {pilot.campaigns.finished} / {pilot.campaigns.logged}
+              </div>
+            </div>
+            <div className="rounded-xl border p-3" style={{ borderColor: 'var(--line)' }}>
+              <div className="text-xs" style={{ color: 'var(--muted)' }}>{zh ? '多挽回的订单（实测）' : 'Extra bookings (measured)'}</div>
+              <div className="font-num font-bold">{fmtInt(pilot.campaigns.incremental_bookings)}</div>
+            </div>
+            <div className="rounded-xl border p-3" style={{ borderColor: 'var(--line)' }}>
+              <div className="text-xs" style={{ color: 'var(--muted)' }}>{zh ? '多出的利润 · 投入产出比' : 'Extra profit · return'}</div>
+              <div className="font-num font-bold">
+                {fmtCurrency(pilot.campaigns.incremental_profit, currency)} · {pilot.campaigns.roi == null ? '—' : `${pilot.campaigns.roi.toFixed(1)}×`}
+              </div>
+            </div>
+            <div className="rounded-xl border p-3" style={{ borderColor: 'var(--line)' }}>
+              <div className="text-xs" style={{ color: 'var(--muted)' }}>{zh ? '每月多出的利润 vs 月费 $99' : 'Extra profit per month vs $99 fee'}</div>
+              <div className="font-num font-bold" style={{ color: pilot.campaigns.covers_fee ? 'var(--good)' : pilot.campaigns.covers_fee === false ? 'var(--warn)' : undefined }}>
+                {pilot.campaigns.covers_fee == null ? '—' : fmtCurrency(pilot.campaigns.monthly_incremental_profit, currency)}
+              </div>
+            </div>
+          </div>
+          <p className="text-xs" style={{ color: 'var(--muted)' }}>
+            {pilot.campaigns.finished === 0
+              ? zh
+                ? '还没有记录结果的真实活动（示例 CMP-001 不计入）。这是证明产品价值最直接的指标：在「挽回活动与效果验证」页面记录第一次活动的结果。'
+                : 'No real campaign has results yet (the example CMP-001 is not counted). This is the most direct proof of value: record the first campaign’s results on the Campaigns page.'
+              : zh
+                ? `有效的方式：${pilot.campaigns.worked_actions.join('、') || '暂无（p < 0.05）'}。`
+                : `Follow-ups that worked (p < 0.05): ${pilot.campaigns.worked_actions.join(', ') || 'none yet'}.`}
+          </p>
+        </SpotlightCard>
+      )}
 
       {/* KPI row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

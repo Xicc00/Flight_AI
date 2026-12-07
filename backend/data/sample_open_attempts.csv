@@ -1,0 +1,401 @@
+num_passengers,sales_channel,trip_type,purchase_lead,length_of_stay,flight_hour,flight_day,route,booking_origin,wants_extra_baggage,wants_preferred_seat,wants_in_flight_meals,flight_duration
+2,Internet,RoundTrip,60,21,10,Sat,OOLPEN,Malaysia,1,1,1,8.83
+2,Internet,RoundTrip,33,27,7,Sun,DMKPER,Thailand,0,0,0,5.62
+1,Internet,RoundTrip,29,2,7,Wed,JHBXIY,Malaysia,0,1,1,5
+1,Mobile,RoundTrip,16,6,2,Fri,CGKKIX,Indonesia,1,1,1,7
+3,Internet,RoundTrip,26,26,15,Tue,CANSYD,China,1,1,1,8.58
+2,Internet,RoundTrip,20,29,11,Mon,CMBMEL,Australia,0,0,1,8.83
+1,Internet,RoundTrip,44,5,3,Wed,CGKDEL,Indonesia,0,0,0,5.52
+3,Internet,RoundTrip,79,55,13,Fri,COKMEL,Australia,1,1,1,8.83
+1,Mobile,RoundTrip,186,28,13,Wed,PNKTPE,Taiwan,1,1,1,4.67
+1,Internet,RoundTrip,240,5,15,Wed,HNDLGK,Japan,0,1,0,7.57
+1,Internet,RoundTrip,14,24,10,Sun,CGKICN,Indonesia,1,0,0,6.62
+1,Internet,RoundTrip,36,4,7,Wed,KTMREP,Nepal,0,0,0,4.75
+1,Mobile,RoundTrip,15,29,13,Fri,ICNPER,South Korea,1,0,0,6.62
+1,Internet,RoundTrip,216,34,10,Fri,BKIMEL,Malaysia,1,0,1,8.83
+1,Internet,RoundTrip,128,97,8,Mon,CNXOOL,Australia,1,0,0,8.83
+1,Mobile,RoundTrip,4,3,5,Wed,MELSIN,Australia,0,0,0,8.83
+6,Internet,RoundTrip,117,3,12,Fri,HKTPUS,South Korea,1,0,1,6.33
+2,Internet,RoundTrip,58,37,0,Tue,CMBMEL,Australia,1,0,1,8.83
+2,Internet,RoundTrip,15,21,5,Fri,KBVPVG,China,0,1,0,5.33
+4,Internet,RoundTrip,86,24,6,Wed,COKMEL,Australia,1,1,1,8.83
+2,Internet,RoundTrip,51,5,17,Wed,DELLGK,Switzerland,1,0,0,5.52
+2,Internet,RoundTrip,21,3,13,Wed,ICNSIN,South Korea,0,1,1,6.62
+2,Internet,RoundTrip,17,24,10,Tue,CGKJED,Indonesia,1,0,1,9.5
+3,Internet,RoundTrip,50,5,7,Sun,DPSKIX,Japan,1,0,0,7
+1,Internet,RoundTrip,12,44,10,Mon,DELMEL,Australia,1,1,1,8.83
+1,Internet,RoundTrip,1,19,6,Mon,ICNVTZ,South Korea,1,1,1,6.62
+4,Internet,RoundTrip,57,5,13,Thu,PUSSIN,South Korea,1,0,0,6.33
+2,Internet,RoundTrip,76,5,14,Fri,PERPVG,Australia,1,0,0,5.62
+2,Internet,RoundTrip,352,5,0,Wed,HNDLGK,Japan,0,1,0,7.57
+4,Internet,RoundTrip,270,21,11,Mon,CGKMEL,Indonesia,1,1,1,8.83
+1,Internet,RoundTrip,19,5,5,Tue,HKTOOL,Australia,0,0,0,8.83
+2,Internet,RoundTrip,73,5,13,Sat,HNDSIN,Japan,1,0,0,7.57
+2,Internet,RoundTrip,224,2,12,Thu,MELPEN,Australia,1,0,1,8.83
+2,Internet,RoundTrip,24,25,11,Thu,CCUMRU,Mauritius,1,0,1,7.42
+2,Internet,RoundTrip,52,21,10,Mon,ICNSYD,Australia,1,1,0,8.58
+1,Internet,RoundTrip,141,18,2,Thu,BWNTPE,Taiwan,0,0,0,4.67
+2,Internet,RoundTrip,141,5,17,Mon,DMKKIX,Thailand,1,0,0,7
+1,Internet,RoundTrip,187,20,11,Wed,DELSYD,Australia,0,0,1,8.58
+1,Internet,RoundTrip,9,22,2,Tue,MELPEN,Australia,1,0,1,8.83
+2,Internet,RoundTrip,39,3,10,Mon,HNDPEN,Japan,1,1,1,7.57
+1,Internet,RoundTrip,7,85,6,Tue,DMKOOL,Thailand,0,1,1,8.83
+1,Internet,RoundTrip,263,5,17,Sun,CGKSYD,Indonesia,0,0,0,8.58
+1,Internet,RoundTrip,10,20,19,Sun,DACSYD,Australia,1,1,1,8.58
+4,Internet,RoundTrip,284,5,14,Thu,DPSTPE,Taiwan,1,0,0,4.67
+1,Internet,RoundTrip,31,84,2,Fri,MELTPE,Taiwan,1,1,1,8.83
+1,Internet,RoundTrip,27,5,5,Wed,DMKPER,Australia,0,0,0,5.62
+2,Internet,RoundTrip,10,6,16,Tue,DPSPEK,China,1,0,0,6.42
+1,Internet,RoundTrip,24,27,8,Sat,HKTOOL,Australia,0,0,1,8.83
+4,Internet,RoundTrip,199,35,2,Sun,COKSYD,Australia,1,1,1,8.58
+2,Internet,RoundTrip,12,5,15,Tue,HKTWUH,Canada,0,0,0,5.13
+1,Internet,RoundTrip,3,5,6,Fri,DPSTPE,Taiwan,0,0,0,4.67
+1,Internet,RoundTrip,55,6,20,Sat,AKLKUL,New Zealand,0,0,1,8.83
+1,Internet,RoundTrip,71,32,0,Sun,HNDMEL,Australia,1,0,0,8.83
+1,Internet,RoundTrip,60,17,23,Sun,SGNSYD,Australia,1,1,1,8.58
+5,Internet,RoundTrip,75,33,1,Wed,COKOOL,Australia,1,1,1,8.83
+4,Mobile,RoundTrip,165,5,2,Thu,CTUDPS,China,0,0,0,4.72
+2,Internet,RoundTrip,38,6,8,Sat,ICNSIN,Singapore,1,0,0,6.62
+1,Internet,RoundTrip,57,27,12,Tue,CGKPEK,Indonesia,1,0,0,6.42
+2,Internet,RoundTrip,356,5,10,Wed,DPSICN,South Korea,1,0,0,6.62
+2,Internet,RoundTrip,7,184,8,Wed,CGKKIX,Indonesia,1,0,1,7
+1,Internet,RoundTrip,23,5,10,Mon,OOLTPE,Taiwan,0,0,0,8.83
+1,Internet,RoundTrip,194,21,2,Sat,ICNMAA,South Korea,0,0,1,6.62
+3,Internet,RoundTrip,85,4,7,Thu,ICNSIN,South Korea,0,0,0,6.62
+4,Internet,RoundTrip,73,6,9,Thu,DPSKIX,Japan,1,0,1,7
+2,Internet,RoundTrip,76,5,15,Sun,BKIKIX,Macau,0,0,0,7
+1,Internet,RoundTrip,2,3,8,Fri,JOGSYD,Australia,0,0,1,8.58
+1,Internet,RoundTrip,95,23,19,Fri,MELTPE,Australia,1,0,1,8.83
+3,Mobile,RoundTrip,349,4,16,Thu,DMKKIX,Thailand,1,1,1,7
+2,Internet,RoundTrip,32,5,2,Mon,HNDSIN,Japan,1,1,0,7.57
+1,Internet,RoundTrip,241,4,12,Sat,CGKPEK,Indonesia,0,0,0,6.42
+2,Internet,RoundTrip,77,29,12,Tue,PERTPE,Australia,1,1,1,5.62
+2,Internet,RoundTrip,126,28,8,Sat,MELSGN,Australia,1,0,0,8.83
+1,Internet,RoundTrip,44,78,12,Thu,KHHMEL,Taiwan,1,0,0,8.83
+2,Internet,RoundTrip,180,22,6,Fri,HKTMEL,Australia,1,0,1,8.83
+2,Internet,RoundTrip,20,6,7,Tue,HKTPUS,South Korea,0,0,1,6.33
+1,Internet,RoundTrip,117,26,3,Thu,KCHPEK,Malaysia,1,0,0,6.42
+1,Internet,RoundTrip,124,20,3,Sun,CMBSYD,Australia,1,0,1,8.58
+1,Mobile,RoundTrip,131,5,13,Sun,HKTICN,South Korea,1,1,0,6.62
+1,Internet,RoundTrip,226,18,8,Mon,MELSGN,Australia,1,0,1,8.83
+1,Internet,RoundTrip,4,4,9,Thu,SBWSYD,Australia,0,0,1,8.58
+2,Mobile,RoundTrip,222,4,14,Sat,ICNSIN,South Korea,0,0,1,6.62
+1,Internet,RoundTrip,6,89,15,Thu,PENSYD,Malaysia,1,0,1,8.58
+1,Internet,RoundTrip,197,6,13,Thu,LGKPER,Australia,1,0,1,5.62
+1,Internet,RoundTrip,2,4,6,Tue,BWNSYD,Australia,0,1,1,8.58
+1,Internet,RoundTrip,37,22,6,Wed,MELPEN,Malaysia,1,1,0,8.83
+4,Internet,RoundTrip,52,5,2,Sat,LGKPEK,China,1,0,0,6.42
+1,Internet,RoundTrip,80,31,8,Sat,CMBMEL,Australia,1,0,1,8.83
+1,Internet,RoundTrip,85,25,7,Wed,DACSYD,Australia,1,0,0,8.58
+1,Internet,RoundTrip,13,4,4,Fri,MFMPER,Australia,0,1,1,5.62
+1,Internet,RoundTrip,105,3,2,Wed,HKTPUS,South Korea,1,0,1,6.33
+1,Internet,RoundTrip,47,57,0,Fri,DPSPUS,South Korea,1,0,0,6.33
+1,Internet,RoundTrip,22,20,7,Tue,PENPUS,South Korea,0,0,0,6.33
+1,Internet,RoundTrip,49,21,11,Sun,DMKSYD,Spain,1,0,0,8.58
+1,Mobile,RoundTrip,61,4,15,Fri,HNDSIN,Japan,0,0,0,7.57
+1,Internet,RoundTrip,52,3,14,Tue,HNDSUB,Japan,0,0,1,7.57
+1,Internet,RoundTrip,130,34,0,Mon,BKIPER,Australia,1,0,1,5.62
+1,Internet,RoundTrip,265,6,7,Wed,DMKKIX,Thailand,1,0,0,7
+1,Mobile,RoundTrip,38,18,13,Wed,CMBPER,Australia,0,0,0,5.62
+3,Internet,RoundTrip,262,5,0,Tue,DMKOOL,Thailand,1,0,0,8.83
+1,Internet,RoundTrip,46,5,4,Thu,HKGOOL,Hong Kong,1,1,0,8.83
+1,Internet,RoundTrip,22,35,5,Wed,MELTPE,Australia,1,0,0,8.83
+1,Internet,RoundTrip,85,120,8,Thu,PENPER,Australia,1,0,0,5.62
+1,Internet,RoundTrip,29,6,1,Sat,HKTOOL,Australia,0,0,1,8.83
+1,Internet,RoundTrip,65,517,14,Tue,PERPNH,Australia,1,1,1,5.62
+2,Internet,RoundTrip,117,5,5,Mon,ICNSIN,South Korea,1,1,0,6.62
+1,Internet,RoundTrip,37,4,10,Thu,ICNSIN,South Korea,0,0,1,6.62
+2,Internet,RoundTrip,163,5,7,Wed,HKTSYD,Australia,0,0,1,8.58
+1,Internet,RoundTrip,22,4,4,Thu,COKKIX,Japan,1,1,1,7
+1,Mobile,RoundTrip,5,86,6,Mon,CMBKIX,Sri Lanka,1,0,0,7
+2,Internet,RoundTrip,231,30,2,Sat,COKMEL,Australia,0,0,0,8.83
+2,Internet,RoundTrip,51,18,5,Fri,KTMPER,Australia,0,0,1,5.62
+1,Internet,RoundTrip,24,4,13,Sat,DPSPEK,China,0,0,0,6.42
+2,Internet,RoundTrip,12,6,3,Thu,HKTPEK,Japan,1,0,0,6.42
+1,Mobile,RoundTrip,15,6,4,Wed,CTUTWU,China,1,0,1,4.72
+2,Internet,RoundTrip,59,22,11,Sat,CGKSYD,Australia,1,0,0,8.58
+1,Internet,RoundTrip,18,1,10,Tue,CGKKIX,Japan,0,0,0,7
+1,Mobile,RoundTrip,9,6,11,Thu,LOPTPE,Taiwan,0,0,0,4.67
+7,Mobile,RoundTrip,31,6,16,Wed,HKTXIY,China,1,0,0,5
+3,Internet,OneWay,281,19,8,Tue,MELTPE,Australia,1,0,0,8.83
+1,Mobile,RoundTrip,179,6,3,Sun,CGKHND,Indonesia,1,0,1,7.57
+1,Internet,RoundTrip,80,5,10,Tue,HKTPEK,Japan,0,0,0,6.42
+2,Internet,RoundTrip,48,6,12,Mon,DPSKTM,Nepal,1,0,1,4.75
+1,Mobile,RoundTrip,139,4,4,Sat,BKIICN,South Korea,0,0,0,6.62
+2,Internet,RoundTrip,14,19,6,Mon,MELPEK,China,1,0,0,8.83
+1,Mobile,RoundTrip,27,6,4,Thu,JHBMEL,Malaysia,1,0,0,8.83
+1,Mobile,RoundTrip,242,28,8,Thu,SYDTWU,Australia,1,1,1,8.58
+2,Mobile,RoundTrip,78,6,12,Sun,DMKKIX,Thailand,1,1,1,7
+1,Internet,RoundTrip,57,25,15,Fri,PENTPE,Malaysia,1,0,1,4.67
+1,Internet,RoundTrip,30,65,23,Thu,AKLKUL,Chile,1,0,0,8.83
+1,Internet,RoundTrip,30,4,3,Wed,DMKICN,Thailand,1,1,1,6.62
+1,Internet,RoundTrip,76,22,16,Mon,PERSGN,Australia,0,1,1,5.62
+1,Internet,RoundTrip,68,40,17,Wed,GOIPER,Australia,1,1,1,5.62
+1,Internet,RoundTrip,99,5,9,Thu,LOPTPE,Taiwan,0,0,0,4.67
+1,Internet,RoundTrip,27,26,5,Thu,DACPER,Australia,1,0,0,5.62
+2,Internet,RoundTrip,49,4,0,Tue,ICNPEN,South Korea,1,1,1,6.62
+1,Internet,RoundTrip,45,58,12,Thu,CGKIKA,Australia,1,1,0,8.15
+2,Internet,RoundTrip,55,18,3,Mon,ICNSYD,Australia,1,0,0,8.58
+2,Mobile,RoundTrip,297,35,2,Sun,MELPEN,Malaysia,1,1,1,8.83
+2,Internet,RoundTrip,14,83,12,Fri,DELPER,Australia,1,1,1,5.62
+2,Internet,RoundTrip,22,6,17,Sun,MRUPEK,China,0,0,0,7.42
+2,Internet,RoundTrip,287,26,11,Mon,KCHSYD,Malaysia,0,0,0,8.58
+1,Internet,RoundTrip,7,2,0,Wed,PENPVG,Malaysia,1,1,0,5.33
+1,Internet,RoundTrip,0,2,0,Sat,DMKKIX,Japan,1,1,1,7
+2,Internet,RoundTrip,10,4,8,Wed,ICNSIN,South Korea,1,0,0,6.62
+2,Internet,RoundTrip,39,17,11,Sat,CMBSYD,Australia,0,0,1,8.58
+1,Mobile,RoundTrip,34,23,13,Thu,DPSSYD,Australia,0,1,0,8.58
+2,Internet,RoundTrip,6,4,10,Sat,CCUMEL,Australia,0,0,1,8.83
+2,Internet,RoundTrip,152,3,14,Sat,BKIMEL,Australia,1,1,0,8.83
+6,Internet,RoundTrip,130,5,8,Sat,DELDMK,India,1,0,0,5.52
+1,Internet,RoundTrip,163,24,12,Sun,MAASYD,India,1,1,1,8.58
+1,Internet,RoundTrip,77,29,1,Fri,DMKMEL,Australia,1,0,0,8.83
+1,Mobile,RoundTrip,23,3,4,Wed,KIXSIN,Japan,0,0,0,7
+2,Internet,RoundTrip,31,5,14,Thu,DELDPS,India,1,0,0,5.52
+1,Internet,RoundTrip,0,21,4,Fri,MAASYD,United States,1,1,0,8.58
+2,Internet,RoundTrip,63,6,2,Fri,ICNKBV,South Korea,1,0,0,6.62
+1,Internet,RoundTrip,4,3,15,Tue,HANSYD,Australia,0,0,0,8.58
+1,Internet,OneWay,49,67,3,Sat,PERTPE,Australia,1,0,0,5.62
+2,Internet,RoundTrip,57,6,4,Sat,DPSPEK,China,1,0,0,6.42
+1,Internet,RoundTrip,56,25,3,Wed,SINSYD,Seychelles,1,1,1,8.58
+1,Internet,RoundTrip,16,61,2,Fri,JHBKTM,Malaysia,1,0,1,4.75
+1,Internet,RoundTrip,86,18,14,Fri,DMKPER,Australia,1,0,0,5.62
+1,Internet,RoundTrip,187,32,23,Mon,CMBSYD,Australia,1,0,0,8.58
+1,Internet,RoundTrip,52,31,7,Mon,HKGSYD,Australia,1,0,0,8.58
+1,Mobile,RoundTrip,25,120,4,Tue,DMKPER,Australia,0,0,0,5.62
+1,Internet,RoundTrip,4,63,6,Thu,JHBKTM,Malaysia,1,0,0,4.75
+2,Internet,RoundTrip,41,6,17,Wed,CTSDMK,Thailand,1,0,0,8.67
+1,Internet,RoundTrip,73,19,3,Mon,JHBKTM,Malaysia,1,0,0,4.75
+1,Internet,RoundTrip,88,18,7,Thu,AKLKUL,Malaysia,1,0,1,8.83
+1,Internet,RoundTrip,80,4,13,Sun,HNDJOG,Japan,0,0,0,7.57
+1,Mobile,RoundTrip,115,5,6,Mon,ICNMEL,South Korea,1,0,1,8.83
+2,Internet,RoundTrip,88,22,5,Sun,HKTOOL,Australia,1,0,0,8.83
+1,Internet,RoundTrip,16,28,3,Sun,KTMMFM,Macau,1,0,1,4.75
+2,Internet,RoundTrip,44,19,15,Sun,MELMNL,Australia,1,0,0,8.83
+1,Internet,RoundTrip,15,28,7,Sun,AKLKUL,Saudi Arabia,0,0,0,8.83
+1,Mobile,RoundTrip,17,40,11,Sun,DMKOOL,Thailand,1,1,0,8.83
+2,Internet,RoundTrip,99,3,15,Thu,HNDLGK,Japan,1,1,1,7.57
+1,Internet,RoundTrip,7,5,15,Wed,BTUICN,Malaysia,0,0,0,6.62
+1,Internet,OneWay,100,25,4,Tue,PVGSYD,China,0,0,0,8.58
+2,Internet,RoundTrip,120,5,11,Mon,LGKPVG,(not set),1,1,0,5.33
+1,Internet,RoundTrip,1,5,23,Sun,DPSMEL,Indonesia,0,0,0,8.83
+2,Internet,RoundTrip,107,40,2,Tue,MNLPER,Philippines,1,0,1,5.62
+1,Internet,RoundTrip,15,29,5,Wed,DELMEL,Australia,1,1,1,8.83
+1,Internet,RoundTrip,172,6,14,Sat,HGHSIN,China,0,0,0,5.07
+3,Internet,RoundTrip,0,4,4,Sun,PENPER,Australia,1,0,0,5.62
+1,Mobile,RoundTrip,0,5,15,Thu,MYYPER,Australia,0,0,0,5.62
+1,Internet,RoundTrip,68,6,11,Wed,CMBSYD,Australia,1,1,1,8.58
+3,Internet,RoundTrip,166,6,22,Wed,DPSHGH,China,1,0,1,5.07
+2,Internet,RoundTrip,183,6,10,Wed,OOLPNH,Australia,1,1,1,8.83
+1,Internet,RoundTrip,152,29,2,Fri,CEBOOL,Australia,1,0,1,8.83
+1,Internet,RoundTrip,15,4,9,Wed,COKPER,Australia,0,0,0,5.62
+2,Internet,RoundTrip,148,6,13,Wed,DPSKIX,United States,1,0,0,7
+1,Internet,RoundTrip,212,5,8,Mon,DMKPER,Thailand,0,0,1,5.62
+1,Internet,RoundTrip,2,2,7,Wed,HKTPER,Australia,0,0,0,5.62
+1,Internet,RoundTrip,92,2,13,Thu,PENSYD,Australia,0,0,1,8.58
+1,Internet,RoundTrip,29,2,8,Thu,PERSGN,Australia,0,0,0,5.62
+1,Internet,RoundTrip,25,2,13,Sun,ICNSIN,South Korea,0,0,1,6.62
+2,Internet,RoundTrip,9,36,5,Sat,COKSYD,Indonesia,1,0,1,8.58
+2,Internet,RoundTrip,199,4,14,Tue,HKTKIX,Thailand,0,0,0,7
+1,Internet,RoundTrip,3,5,10,Tue,SYDTPE,Australia,0,0,0,8.58
+1,Internet,RoundTrip,3,3,12,Fri,AORMEL,Malaysia,1,0,0,8.83
+1,Internet,RoundTrip,25,189,12,Mon,CGKOOL,Australia,1,0,1,8.83
+1,Internet,RoundTrip,23,50,22,Sat,HNDPER,Australia,0,0,0,7.57
+1,Internet,RoundTrip,302,22,4,Sat,CKGMEL,Hong Kong,1,0,0,8.83
+1,Mobile,RoundTrip,30,21,16,Sat,ICNMEL,South Korea,1,1,0,8.83
+2,Internet,RoundTrip,9,3,15,Sat,PUSSIN,South Korea,0,0,0,6.33
+1,Internet,RoundTrip,68,21,9,Sun,DPSMEL,Australia,1,1,1,8.83
+1,Internet,RoundTrip,15,86,9,Thu,CRKOOL,Australia,1,0,0,8.83
+1,Internet,RoundTrip,113,20,4,Wed,PENPER,Australia,0,0,0,5.62
+2,Internet,RoundTrip,137,5,5,Sat,KBVPER,Australia,0,0,0,5.62
+1,Internet,RoundTrip,31,17,5,Fri,CEBMEL,Australia,1,0,1,8.83
+3,Internet,RoundTrip,249,41,12,Tue,COKPER,Australia,1,1,1,5.62
+1,Internet,RoundTrip,259,37,6,Sun,AKLDEL,India,0,0,0,5.52
+1,Internet,RoundTrip,35,5,2,Mon,DPSPEK,China,1,0,0,6.42
+1,Mobile,RoundTrip,201,45,0,Sat,DMKPER,Thailand,1,1,1,5.62
+1,Mobile,RoundTrip,255,5,18,Mon,CGKHND,Indonesia,0,0,1,7.57
+2,Internet,RoundTrip,31,31,16,Thu,COKPER,Australia,1,1,1,5.62
+1,Internet,RoundTrip,117,29,11,Thu,PERXIY,Australia,1,0,1,5.62
+1,Internet,RoundTrip,26,5,2,Wed,MELREP,Australia,1,0,0,8.83
+1,Internet,RoundTrip,163,43,9,Wed,AKLKUL,New Zealand,1,1,0,8.83
+1,Internet,RoundTrip,135,17,5,Thu,CMBMEL,Australia,1,1,1,8.83
+1,Internet,RoundTrip,18,102,6,Wed,ICNMEL,Australia,1,0,1,8.83
+1,Internet,RoundTrip,1,5,3,Sun,MELSGN,Australia,1,0,1,8.83
+1,Internet,RoundTrip,39,57,13,Fri,SGNSYD,Australia,1,0,0,8.58
+3,Internet,RoundTrip,92,22,20,Thu,DMKPER,Australia,1,0,0,5.62
+1,Internet,RoundTrip,118,5,11,Fri,SYDTPE,Australia,1,0,0,8.58
+1,Internet,RoundTrip,20,20,13,Wed,KIXPER,Portugal,1,0,0,7
+1,Internet,RoundTrip,46,34,23,Fri,PENTPE,Malaysia,0,0,1,4.67
+2,Internet,RoundTrip,22,5,8,Tue,KCHPEK,Malaysia,1,1,0,6.42
+2,Internet,RoundTrip,65,27,7,Tue,PNHSYD,Australia,1,0,0,8.58
+2,Internet,RoundTrip,89,4,10,Fri,DPSPEK,China,0,1,1,6.42
+1,Internet,RoundTrip,123,17,7,Mon,DELKNO,Indonesia,1,0,1,5.52
+1,Internet,RoundTrip,82,22,10,Thu,DACMEL,Australia,1,0,0,8.83
+1,Internet,RoundTrip,29,4,11,Thu,HNDREP,Cambodia,0,0,0,7.57
+1,Internet,RoundTrip,7,4,2,Wed,DMKMEL,Thailand,0,1,1,8.83
+1,Mobile,RoundTrip,55,4,17,Fri,HKTICN,South Korea,1,1,0,6.62
+1,Internet,RoundTrip,61,4,9,Sun,HKTSYD,Australia,1,1,1,8.58
+2,Internet,RoundTrip,7,33,12,Tue,MELTPE,Taiwan,1,1,0,8.83
+2,Internet,RoundTrip,21,91,8,Mon,CNXOOL,Thailand,1,0,1,8.83
+2,Internet,RoundTrip,29,34,8,Thu,DMKOOL,Thailand,1,0,0,8.83
+2,Internet,RoundTrip,96,22,3,Sun,COKPER,Australia,1,1,1,5.62
+1,Internet,RoundTrip,25,6,12,Fri,PENTPE,Taiwan,0,0,0,4.67
+1,Internet,RoundTrip,5,1,16,Wed,PENPVG,Italy,0,0,0,5.33
+2,Internet,RoundTrip,39,6,2,Fri,OOLSGN,Australia,1,0,0,8.83
+1,Internet,RoundTrip,84,25,3,Mon,KTMMFM,Macau,1,0,0,4.75
+1,Internet,RoundTrip,82,4,4,Sun,HKTHND,Japan,0,0,0,7.57
+1,Internet,RoundTrip,29,6,13,Tue,HKGPER,Hong Kong,0,0,0,5.62
+1,Internet,RoundTrip,12,36,7,Tue,DPSKIX,Indonesia,1,0,1,7
+2,Internet,RoundTrip,8,4,18,Sun,PENPVG,China,1,0,0,5.33
+1,Internet,RoundTrip,137,29,5,Mon,AKLKUL,New Zealand,1,0,1,8.83
+1,Internet,RoundTrip,61,42,13,Fri,ICNKNO,Indonesia,0,0,0,6.62
+2,Internet,RoundTrip,58,5,21,Wed,AKLKUL,New Zealand,1,0,1,8.83
+3,Internet,RoundTrip,137,37,13,Sat,PERTRZ,Australia,1,0,0,5.62
+1,Internet,RoundTrip,62,51,14,Tue,DMKPER,United Kingdom,1,0,0,5.62
+2,Internet,RoundTrip,101,6,3,Wed,HGHMRU,China,0,0,0,7.42
+2,Internet,RoundTrip,7,5,12,Tue,CNXKIX,Japan,1,0,0,7
+1,Internet,RoundTrip,108,35,13,Fri,AKLKUL,Malaysia,1,0,0,8.83
+4,Internet,RoundTrip,106,5,5,Mon,AKLKUL,Peru,1,0,0,8.83
+2,Internet,RoundTrip,40,27,11,Wed,MELSGN,Australia,1,1,1,8.83
+1,Internet,RoundTrip,5,6,10,Wed,BKIMEL,Malaysia,0,0,0,8.83
+2,Internet,RoundTrip,179,31,18,Fri,COKMEL,India,1,0,0,8.83
+1,Internet,RoundTrip,54,6,16,Tue,HKTPEK,China,0,0,0,6.42
+1,Internet,RoundTrip,22,17,7,Wed,KTMMFM,Macau,1,0,0,4.75
+1,Internet,RoundTrip,18,4,5,Thu,PENTPE,Malaysia,1,1,1,4.67
+1,Internet,RoundTrip,23,34,12,Sun,PUSSYD,Australia,0,1,1,8.58
+1,Internet,RoundTrip,28,28,8,Tue,DPSSYD,Australia,1,0,1,8.58
+1,Internet,RoundTrip,8,96,9,Fri,PERSGN,Australia,0,0,0,5.62
+4,Internet,RoundTrip,30,20,13,Thu,ICNTRZ,South Korea,1,0,0,6.62
+4,Mobile,RoundTrip,252,5,6,Wed,BKIPEK,China,1,0,0,6.42
+2,Mobile,RoundTrip,51,5,13,Tue,CKGKCH,Malaysia,1,0,1,4.83
+2,Internet,RoundTrip,2,4,3,Sat,KCHXIY,China,1,1,0,5
+2,Internet,RoundTrip,211,19,21,Sun,OOLSGN,Australia,1,1,1,8.83
+2,Internet,RoundTrip,64,6,11,Sun,AKLKUL,Malaysia,0,0,1,8.83
+1,Internet,RoundTrip,144,26,7,Thu,ICNTRZ,South Korea,1,1,0,6.62
+2,Internet,RoundTrip,59,5,5,Sat,MELPEN,Australia,0,1,1,8.83
+3,Internet,RoundTrip,36,28,6,Fri,HNDTRZ,Japan,1,1,1,7.57
+1,Internet,RoundTrip,80,49,14,Mon,KBRPEK,China,1,0,1,6.42
+1,Internet,RoundTrip,1,3,21,Tue,BDOSYD,Australia,0,1,0,8.58
+1,Internet,RoundTrip,18,6,3,Sat,OOLPNH,Australia,0,0,0,8.83
+1,Internet,RoundTrip,55,88,7,Thu,IKAPER,Australia,1,0,1,8.15
+1,Internet,RoundTrip,50,26,1,Sun,HYDPER,Australia,1,0,0,5.62
+1,Mobile,RoundTrip,38,4,16,Sun,PENTPE,Taiwan,1,0,0,4.67
+1,Mobile,RoundTrip,38,4,14,Thu,ICNMLE,South Korea,0,0,1,6.62
+1,Internet,RoundTrip,275,32,3,Tue,PERSGN,Australia,1,0,1,5.62
+7,Internet,RoundTrip,52,6,0,Sat,LOPSYD,Australia,1,0,1,8.58
+1,Internet,RoundTrip,66,80,6,Mon,AKLKUL,Singapore,1,0,0,8.83
+4,Internet,RoundTrip,123,31,20,Sat,AKLKUL,New Zealand,0,0,0,8.83
+1,Internet,RoundTrip,4,48,4,Mon,MAATPE,Taiwan,1,0,1,4.67
+2,Internet,RoundTrip,63,4,13,Tue,DPSICN,South Korea,1,1,0,6.62
+2,Internet,RoundTrip,100,23,8,Fri,KNOTPE,Indonesia,1,0,0,4.67
+2,Internet,RoundTrip,312,23,11,Wed,HNDREP,Japan,1,1,1,7.57
+1,Internet,RoundTrip,68,6,17,Mon,HKTHND,Thailand,1,0,0,7.57
+1,Internet,RoundTrip,9,5,5,Mon,KIXPER,Australia,1,1,1,7
+1,Internet,RoundTrip,179,88,7,Sat,PENSYD,Malaysia,1,0,1,8.58
+1,Internet,RoundTrip,12,4,3,Sun,BKIPER,Australia,1,0,0,5.62
+1,Internet,RoundTrip,24,6,20,Mon,KCHTPE,Taiwan,0,0,1,4.67
+3,Internet,RoundTrip,278,20,12,Wed,PERPNH,Australia,1,0,0,5.62
+1,Internet,RoundTrip,21,38,2,Thu,PNHSYD,Australia,1,1,1,8.58
+1,Internet,RoundTrip,55,22,5,Tue,CMBSYD,Australia,1,1,1,8.58
+3,Internet,RoundTrip,19,20,4,Mon,ICNSYD,South Korea,1,1,1,8.58
+1,Internet,RoundTrip,112,20,11,Tue,COKPER,Australia,1,1,1,5.62
+1,Internet,RoundTrip,125,24,3,Mon,IKAPUS,South Korea,1,0,1,8.15
+1,Internet,RoundTrip,32,4,13,Sun,DPSHND,Japan,1,1,1,7.57
+4,Internet,RoundTrip,101,40,12,Wed,HYDMEL,Australia,1,1,1,8.83
+2,Internet,RoundTrip,35,23,15,Wed,PEKSYD,Mongolia,1,0,1,8.58
+3,Internet,RoundTrip,9,335,1,Tue,ICNJHB,South Korea,1,1,1,6.62
+2,Internet,RoundTrip,46,4,12,Wed,HKTPEK,China,0,0,0,6.42
+1,Internet,RoundTrip,8,5,3,Sat,PENTPE,Malaysia,1,1,1,4.67
+4,Internet,RoundTrip,100,5,11,Tue,LGKTPE,Taiwan,1,0,0,4.67
+2,Internet,RoundTrip,140,18,7,Sun,AKLKUL,China,1,0,0,8.83
+2,Internet,RoundTrip,73,4,8,Mon,HKTICN,South Korea,1,0,0,6.62
+1,Internet,RoundTrip,27,6,23,Tue,CGKSYD,Australia,1,1,1,8.58
+1,Internet,RoundTrip,9,59,1,Wed,PENSYD,Australia,1,0,1,8.58
+2,Internet,RoundTrip,48,6,4,Sat,BKIOOL,Australia,1,1,1,8.83
+1,Mobile,RoundTrip,60,22,6,Sun,CNXMEL,Australia,1,0,0,8.83
+3,Internet,RoundTrip,98,6,10,Thu,CTSKCH,Malaysia,1,0,1,8.67
+2,Internet,RoundTrip,189,17,2,Tue,DADMEL,Australia,0,0,0,8.83
+1,Internet,RoundTrip,81,2,10,Mon,CGKICN,South Korea,1,1,0,6.62
+3,Internet,RoundTrip,48,6,3,Mon,ICNSBW,Malaysia,1,1,1,6.62
+1,Internet,RoundTrip,19,6,10,Thu,PERPNH,Australia,0,1,0,5.62
+1,Internet,RoundTrip,53,29,0,Mon,HYDPER,Australia,1,0,1,5.62
+2,Internet,RoundTrip,11,4,13,Mon,HKGSYD,Australia,0,1,0,8.58
+2,Internet,RoundTrip,33,20,9,Tue,HKTMEL,Australia,1,1,1,8.83
+1,Internet,RoundTrip,42,3,7,Thu,MELTPE,Australia,0,0,0,8.83
+3,Internet,RoundTrip,146,6,7,Sun,AKLKUL,New Zealand,0,0,0,8.83
+1,Internet,RoundTrip,245,61,9,Fri,OOLSGN,Australia,0,1,0,8.83
+1,Internet,RoundTrip,1,46,6,Wed,CNXPER,Australia,1,0,0,5.62
+9,Internet,RoundTrip,196,6,4,Sun,KCHPER,Brunei,1,1,1,5.62
+3,Internet,RoundTrip,177,2,2,Tue,KIXSGN,Japan,1,1,1,7
+2,Internet,RoundTrip,198,4,5,Mon,DMKKIX,Thailand,1,0,0,7
+2,Internet,RoundTrip,38,3,16,Sun,BKIKIX,Japan,1,0,0,7
+1,Internet,RoundTrip,9,6,15,Thu,PEKTWU,Thailand,1,1,0,6.42
+1,Internet,RoundTrip,20,45,6,Sat,CNXMEL,Australia,0,0,0,8.83
+2,Internet,RoundTrip,86,6,14,Thu,KIXPEN,Malaysia,1,0,1,7
+1,Internet,RoundTrip,40,25,12,Tue,DPSHND,Japan,1,1,1,7.57
+1,Internet,RoundTrip,179,19,8,Wed,HANPER,Australia,0,0,0,5.62
+1,Internet,RoundTrip,28,20,9,Mon,DELMNL,India,1,1,1,5.52
+1,Internet,RoundTrip,166,18,9,Thu,AKLKUL,Brunei,1,1,0,8.83
+1,Mobile,RoundTrip,31,25,12,Sun,DMKPER,Australia,0,0,0,5.62
+3,Internet,RoundTrip,96,5,12,Sun,ICNOOL,South Korea,1,0,1,8.83
+1,Internet,RoundTrip,340,4,4,Sun,DMKKIX,Thailand,0,0,0,7
+3,Internet,RoundTrip,335,6,15,Wed,CNXPVG,China,1,0,0,5.33
+1,Internet,RoundTrip,19,31,1,Mon,DMKOOL,Australia,0,0,0,8.83
+1,Internet,RoundTrip,86,5,9,Wed,MELMNL,Philippines,0,0,1,8.83
+1,Mobile,RoundTrip,57,5,2,Tue,ICNSIN,South Korea,1,0,0,6.62
+1,Mobile,RoundTrip,37,4,3,Fri,DPSPEK,China,0,0,0,6.42
+1,Internet,RoundTrip,53,6,5,Fri,COKSYD,Australia,1,0,0,8.58
+2,Internet,RoundTrip,24,24,13,Tue,PERPNH,Australia,0,1,1,5.62
+2,Internet,RoundTrip,117,18,7,Tue,DMKSYD,Australia,1,0,1,8.58
+4,Internet,RoundTrip,98,5,1,Thu,CTUSIN,China,0,0,0,4.72
+2,Internet,RoundTrip,329,5,16,Sun,CTULOP,China,1,1,0,4.72
+2,Internet,RoundTrip,79,29,5,Fri,DELSYD,Australia,0,0,1,8.58
+2,Internet,RoundTrip,211,79,4,Wed,AKLKUL,New Zealand,1,1,0,8.83
+2,Internet,RoundTrip,247,21,15,Wed,AKLKUL,Singapore,1,0,1,8.83
+2,Internet,RoundTrip,18,6,2,Wed,KIXSIN,Singapore,1,1,1,7
+1,Internet,RoundTrip,46,6,7,Sun,CGKICN,Indonesia,1,0,0,6.62
+1,Internet,RoundTrip,158,19,1,Sat,COKSYD,Australia,1,0,1,8.58
+1,Internet,RoundTrip,5,4,2,Sun,SYDTPE,Taiwan,0,0,0,8.58
+2,Internet,RoundTrip,25,6,6,Sat,PENTPE,Malaysia,1,1,1,4.67
+1,Internet,RoundTrip,58,18,1,Wed,DMKOOL,Australia,1,0,0,8.83
+4,Internet,RoundTrip,4,3,11,Thu,MELTPE,Taiwan,1,0,1,8.83
+1,Internet,CircleTrip,53,22,11,Wed,HNDSYD,Australia,1,0,0,8.58
+3,Internet,RoundTrip,71,20,13,Wed,ICNOOL,Australia,1,0,1,8.83
+1,Internet,RoundTrip,10,97,10,Thu,AKLKUL,Malaysia,1,0,1,8.83
+3,Mobile,RoundTrip,209,27,12,Wed,KIXPER,Australia,1,0,1,7
+1,Internet,RoundTrip,54,44,4,Wed,ICNPER,Australia,1,0,0,6.62
+1,Internet,RoundTrip,29,278,16,Sun,MELPUS,South Korea,1,0,1,8.83
+2,Mobile,RoundTrip,138,4,7,Sun,KBVTPE,Taiwan,0,0,0,4.67
+3,Internet,RoundTrip,49,22,6,Tue,KBVPER,Australia,1,0,0,5.62
+1,Internet,RoundTrip,231,5,11,Wed,HYDMEL,Australia,1,0,1,8.83
+1,Internet,RoundTrip,71,46,23,Wed,OOLPNH,Australia,1,0,1,8.83
+1,Internet,RoundTrip,27,30,8,Thu,KNOTPE,Taiwan,1,0,0,4.67
+1,Internet,RoundTrip,24,5,2,Thu,COKMEL,Australia,1,0,0,8.83
+1,Internet,RoundTrip,144,3,11,Sun,HNDLGK,Japan,0,0,0,7.57
+1,Internet,RoundTrip,69,87,7,Mon,DELSYD,Australia,1,1,1,8.58
+1,Internet,RoundTrip,210,78,23,Thu,CGKMEL,Australia,1,0,0,8.83
+1,Internet,RoundTrip,9,6,8,Thu,OOLPVG,China,0,0,0,8.83
+1,Internet,RoundTrip,8,17,9,Fri,PERSBW,Malaysia,1,1,0,5.62
+2,Internet,RoundTrip,186,4,16,Sat,CTSDPS,Japan,1,0,1,8.67
+6,Internet,RoundTrip,77,6,16,Tue,CTUDPS,China,1,0,0,4.72
+1,Internet,RoundTrip,49,5,18,Tue,HNDMEL,Japan,0,1,1,8.83
+2,Internet,RoundTrip,28,4,5,Tue,PENPVG,Malaysia,1,0,1,5.33
+1,Internet,RoundTrip,3,3,12,Sun,HNDSIN,Japan,0,0,0,7.57
+1,Internet,RoundTrip,8,4,2,Sat,KCHOOL,Australia,0,0,0,8.83
+1,Internet,RoundTrip,126,35,11,Sun,DELSYD,India,1,0,1,8.58
+2,Mobile,RoundTrip,92,5,12,Thu,BKIKIX,Japan,0,0,0,7
+1,Internet,RoundTrip,239,35,7,Sat,DMKPUS,South Korea,0,0,0,6.33
+1,Internet,RoundTrip,234,4,7,Sun,PUSSIN,South Korea,0,0,1,6.33
+1,Internet,RoundTrip,34,4,0,Thu,MELSGN,Australia,0,0,0,8.83
+1,Internet,RoundTrip,16,61,9,Thu,AKLKUL,Malaysia,1,1,1,8.83
+1,Internet,RoundTrip,1,3,21,Thu,PNHSYD,Australia,0,1,1,8.58
+1,Internet,RoundTrip,325,19,21,Sun,HKTPER,Australia,1,0,1,5.62
+2,Internet,RoundTrip,86,5,10,Mon,LGKMEL,Australia,0,0,0,8.83
+1,Internet,RoundTrip,189,60,8,Tue,AKLKUL,New Zealand,0,1,1,8.83
+1,Internet,RoundTrip,13,30,3,Tue,DMKPER,Australia,1,0,0,5.62
+1,Internet,RoundTrip,10,18,3,Sat,HGHSUB,Indonesia,0,0,0,5.07
+1,Internet,RoundTrip,41,74,12,Sat,DMKOOL,Italy,1,0,0,8.83
+1,Mobile,RoundTrip,53,4,14,Fri,DPSKIX,Indonesia,1,0,1,7
+1,Internet,RoundTrip,47,5,12,Fri,OOLTPE,Taiwan,1,0,1,8.83
+1,Internet,RoundTrip,0,6,0,Sun,KIXPNH,Japan,0,0,0,7
+1,Internet,RoundTrip,148,30,9,Fri,DADMEL,Australia,1,0,0,8.83

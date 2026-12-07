@@ -120,8 +120,9 @@ def seed_initial_data(db: Session) -> None:
         db.flush()
         ws.active_model_id = tm.id
 
-    # 5. Seed EXP-001 example entry (matches Build Spec §9 & §13 T10)
+    # 5. Seed EXP-001 example entry (matches Build Spec §9 & §13 T10) and the example win-back campaign
     db.add(create_seed_exp001(ws.id, ws.active_dataset_id))
+    db.add(create_example_campaign(ws.id, ws.active_dataset_id, ws.active_model_id))
 
     log_audit(
         db,
@@ -179,3 +180,59 @@ def create_seed_exp001(workspace_id: int, dataset_id: int | None = None) -> Expe
         variant_bookings=401,
         result_json=json.dumps(res),
     )
+
+
+EXAMPLE_CAMPAIGN_SUMMARY = {
+    "by_action": {
+        "agent_call": {"contacts": 252, "holdout": 28, "avg_chance": 0.55, "expected_bookings": 27.7},
+        "price_lock": {"contacts": 750, "holdout": 84, "avg_chance": 0.39, "expected_bookings": 29.3},
+        "reminder": {"contacts": 6300, "holdout": 700, "avg_chance": 0.115, "expected_bookings": 36.2},
+    },
+    "contacts": 7302,
+    "holdout": 812,
+    "expected_bookings": 93.2,
+}
+
+EXAMPLE_CAMPAIGN_RESULTS = {
+    "agent_call": {"contacted": 252, "contacted_booked": 35, "holdout": 28, "holdout_booked": 1},
+    "price_lock": {"contacted": 750, "contacted_booked": 41, "holdout": 84, "holdout_booked": 2},
+    "reminder": {"contacted": 6300, "contacted_booked": 150, "holdout": 700, "holdout_booked": 7},
+}
+
+
+def create_example_campaign(workspace_id: int, dataset_id: int | None = None, model_id: int | None = None):
+    """CMP-001: an example win-back campaign with SIMULATED results, so the measurement page can be shown."""
+    import json
+
+    from ..models import Campaign
+    from .actions import DEFAULT_ECONOMICS
+
+    return Campaign(
+        workspace_id=workspace_id,
+        code="CMP-001",
+        name="Example: one week of win-back follow-ups (simulated results)",
+        dataset_id=dataset_id,
+        model_id=model_id,
+        status="Finished",
+        holdout_pct=0.10,
+        economics_json=json.dumps(DEFAULT_ECONOMICS),
+        values_json=json.dumps({"booking_value": 420.0, "margin_pct": 12.0, "margin_value": 50.4, "source": "assumption"}),
+        summary_json=json.dumps(EXAMPLE_CAMPAIGN_SUMMARY),
+        rows_json="[]",
+        results_json=json.dumps(EXAMPLE_CAMPAIGN_RESULTS),
+        note="Example entry: the results are simulated to show how a campaign is measured against its hold-out group. Not evidence.",
+        created_by_name="System (example)",
+        approved_by_name="Sarah Jenkins (Head of E-Commerce)",
+        is_demo=True,
+    )
+
+
+def ensure_example_campaign(db: Session) -> None:
+    """Databases created before campaigns existed get the example too (only if the demo has no campaigns)."""
+    from ..models import Campaign
+
+    ws = db.query(Workspace).filter(Workspace.slug == "skypath-ota").first()
+    if not ws or db.query(Campaign).filter(Campaign.workspace_id == ws.id).first():
+        return
+    db.add(create_example_campaign(ws.id, ws.active_dataset_id, ws.active_model_id))
+    db.commit()

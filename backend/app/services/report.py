@@ -97,9 +97,85 @@ th{color:var(--muted);font-weight:600;width:34%}.num{font-variant-numeric:tabula
 .pill{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:600;background:#eef0ff;color:var(--accent)}
 .warn{background:#fff4dc;color:var(--warn)}.bad{background:#fde7e5;color:var(--bad)}.good{background:#e3f4ec;color:var(--good)}
 .box{border:1px dashed var(--line);border-radius:8px;padding:8px 10px;background:#fafbfc;font-size:13px}
-ul{margin:4px 0;padding-left:18px}footer{margin-top:22px;color:var(--muted);font-size:12px}
+ul{margin:4px 0;padding-left:18px}.grid th{width:auto}.grid td{white-space:nowrap}.grid td.wrap{white-space:normal}footer{margin-top:22px;color:var(--muted);font-size:12px}
 @media print{body{background:#fff}main{border:0;margin:0;max-width:none;padding:0}}
 """
+
+
+ACTION_LABELS = {"agent_call": "Agent call / chat", "price_lock": "24-hour price lock", "reminder": "Reminder e-mail / SMS"}
+VERDICT_LABELS = {
+    "worked": "worked (p < 0.05)",
+    "hurt": "hurt (p < 0.05)",
+    "no_clear_effect": "no clear effect",
+    "too_small": "hold-out too small to tell",
+    "no_holdout": "no hold-out",
+}
+
+
+def _pts(x: Optional[float]) -> str:
+    return "" if x is None else f"{100 * float(x):+.1f} pts"
+
+
+def _money(x: Optional[float]) -> str:
+    return "—" if x is None else f"${float(x):,.0f}"
+
+
+def _winback_sections(p: dict[str, Any]) -> list[str]:
+    e = escape
+    out: list[str] = ["<h2>1 · Win-back plan: who to follow up, and how</h2>"]
+    w = p.get("winback")
+    if not w:
+        out.append("<p>No win-back plan: it needs a dataset that passes the data check and an active booking-chance model.</p>")
+    else:
+        rows = "".join(
+            f"<tr><td>{e(ACTION_LABELS.get(a, a))}</td><td class='num'>{_int(v['contacts'])} ({v['per_day']:,.0f}/day)</td>"
+            f"<td class='num'>{_pct(v.get('avg_chance'))}</td><td class='num'>{v['expected_bookings']:,.0f}</td><td class='num'>{_money(v['expected_gain'])}</td></tr>"
+            for a, v in (w.get("by_action") or {}).items()
+        )
+        out += [
+            f"<p class='big'>{_int(w['candidates'])} attempts did not end in a booking; <b>{_int(w['contacts'])}</b> are worth a follow-up. "
+            f"Expected: about <b>{w['expected_bookings']:,.0f} bookings won back</b> and <b>{_money(w['expected_gain'])}</b> profit after costs "
+            f"(≈ {_money(w.get('expected_gain_per_month'))} a month).</p>",
+            "<table class='grid'><tr><th>Follow-up</th><th>Attempts</th><th>Avg booking chance</th><th>Expected bookings</th><th>Expected gain</th></tr>" + rows + "</table>",
+        ]
+        top = w.get("top") or []
+        if top:
+            trs = "".join(
+                f"<tr><td class='num'>#{t['idx']}</td><td>{e(str(t.get('route', '')))} · {e(str(t.get('market', '')))}</td>"
+                f"<td class='num'>{_pct(t['chance'])}</td><td>{e(ACTION_LABELS.get(t['action'], t['action']))}</td><td class='wrap'>{e(str(t.get('reason', '')))}</td></tr>"
+                for t in top
+            )
+            out.append("<p><b>Top of the list</b></p><table class='grid'><tr><th>Attempt</th><th>Route · market</th><th>Booking chance</th><th>Follow-up</th><th>Main reason</th></tr>" + trs + "</table>")
+        a = w.get("assumptions") or {}
+        if a:
+            txt = "; ".join(
+                f"{ACTION_LABELS.get(k, k)}: wins back {float(v['effectiveness']):.0%} of the buying intent ({e(str(v.get('source', 'assumption')))}), costs ${float(v['cost']):.2f}"
+                for k, v in a.items()
+            )
+            out.append(f"<p class='meta'>Assumptions: {txt}. Value per booking {_money(w.get('booking_value'))}, margin {w.get('margin_pct', 0):.0f}%"
+                       + (" (assumed; the export has no prices)" if w.get("value_source") == "assumption" else "") + ".</p>")
+        if w.get("in_sample"):
+            out.append("<p class='meta'>Booking chances are calculated on the data the model was trained on, so they are slightly optimistic.</p>")
+
+    out.append("<h2>2 · Last measured campaign</h2>")
+    c = p.get("campaign")
+    if not c:
+        out.append("<p>No campaign has recorded results yet.</p>")
+    else:
+        m = c.get("measured") or {}
+        rows = "".join(
+            f"<tr><td>{e(ACTION_LABELS.get(a, a))}</td><td class='num'>{_pct(v.get('contacted_rate'))} of {_int(v['contacted'])}</td>"
+            f"<td class='num'>{_pct(v.get('holdout_rate'))} of {_int(v['holdout'])}</td><td class='num'>{_pts(v.get('uplift'))}</td>"
+            f"<td>{e(VERDICT_LABELS.get(v.get('verdict', ''), v.get('verdict', '')))}</td></tr>"
+            for a, v in (m.get("by_action") or {}).items()
+        )
+        out += [
+            f"<p><b>{e(str(c.get('code', '')))}</b> {e(str(c.get('name', '')))}"
+            + (" <span class='pill warn'>EXAMPLE — simulated results</span>" if c.get("is_demo") else "") + "</p>",
+            "<table class='grid'><tr><th>Follow-up</th><th>Booked after contact</th><th>Booked in hold-out</th><th>Difference</th><th>Verdict</th></tr>" + rows + "</table>",
+            f"<p>Incremental bookings ≈ {m.get('incremental_bookings', 0):,.0f}; incremental profit {_money(m.get('incremental_profit'))} after {_money(m.get('cost'))} of cost.</p>",
+        ]
+    return out
 
 
 def render_report_html(p: dict[str, Any]) -> str:
@@ -113,7 +189,7 @@ def render_report_html(p: dict[str, Any]) -> str:
         "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>",
         f"<title>Weekly report {e(str(p.get('week', '')))} · {e(str(p.get('workspace', '')))}</title>",
         f"<style>{_CSS}</style></head><body><main>",
-        f"<h1>Weekly conversion report · {e(str(p.get('week', '')))}</h1>",
+        f"<h1>Weekly win-back &amp; conversion report · {e(str(p.get('week', '')))}</h1>",
         f"<div class='meta'>{e(str(p.get('workspace', '')))} · generated {e(str(p.get('generated_at', '')))} by {e(str(p.get('created_by', '')))} · "
         f"<span class='pill'>{e(src)}</span></div>",
         f"<div class='meta'>Data: {e(str(ds.get('name', '')))} ({e(str(ds.get('period', '')))}) · {_int(ds.get('usable_rows'))} of {_int(ds.get('total_rows'))} attempts used · "
@@ -122,7 +198,9 @@ def render_report_html(p: dict[str, Any]) -> str:
         + "</div>",
     ]
 
-    parts.append("<h2>1 · Booking pattern to verify</h2>")
+    parts += _winback_sections(p)
+
+    parts.append("<h2>3 · Checkout pattern to verify</h2>")
     if pat:
         ci = pat.get("ci") or [None, None]
         parts += [
@@ -159,7 +237,7 @@ def render_report_html(p: dict[str, Any]) -> str:
     else:
         parts.append("<p>No group of the minimum size books clearly less often than its comparison group this week.</p>")
 
-    parts.append("<h2>2 · Experiment to run</h2>")
+    parts.append("<h2>4 · Checkout experiment to run</h2>")
     if br:
         guard = ", ".join(e(str(x)) for x in br.get("guardrail_metrics") or [])
         risks = "".join(f"<li>{e(str(x))}</li>" for x in br.get("risks") or [])
@@ -189,7 +267,7 @@ def render_report_html(p: dict[str, Any]) -> str:
             for g in gaps
         )
         parts.append(
-            "<h2>3 · Other clear gaps this week</h2><table><tr><th>Group</th><th>Rate vs comparison</th><th>Attempts</th><th>Bookings at stake</th></tr>"
+            "<h2>5 · Other clear gaps this week</h2><table class='grid'><tr><th>Group</th><th>Rate vs comparison</th><th>Attempts</th><th>Bookings at stake</th></tr>"
             + rows + "</table>"
         )
 
@@ -198,12 +276,12 @@ def render_report_html(p: dict[str, Any]) -> str:
         f"<tr><td><span class='pill {lvl.get(c['level'], '')}'>{e(c['level'])}</span></td><td><b>{e(c['title'])}</b><br>{e(c['detail'])}</td></tr>"
         for c in ds.get("checks") or []
     )
-    parts.append(f"<h2>4 · Data check</h2><table>{checks}</table>")
+    parts.append(f"<h2>6 · Data check</h2><table>{checks}</table>")
 
     m = p.get("model")
     if m:
         parts.append(
-            "<h2>5 · Scoring model</h2><table>"
+            "<h2>7 · Booking-chance model</h2><table>"
             f"<tr><th>Active model</th><td>{e(str(m.get('name', '')))} ({e(str(m.get('version_tag', '')))})</td></tr>"
             f"<tr><th>Hold-out ROC-AUC</th><td class='num'>{float(m.get('roc_auc') or 0):.4f}</td></tr>"
             f"<tr><th>Top-fifth booking rate</th><td class='num'>{_pct(m.get('top20_booking_rate'))} (average {_pct(m.get('test_base_rate'))})</td></tr>"
@@ -211,8 +289,8 @@ def render_report_html(p: dict[str, Any]) -> str:
         )
 
     parts.append(
-        "<footer>FlightPulse AI · All numbers are computed by code from the export above. The AI agent drafts; "
-        "the agency manager approves any checkout change. Print this page or save it as PDF from the browser.</footer>"
+        "<footer>FlightPulse AI · All numbers are computed by code from the export above. Win-back rates are assumptions until a campaign measures them "
+        "against its hold-out group. The AI agent drafts; the agency manager approves campaigns and checkout changes. Print this page or save it as PDF.</footer>"
         "</main></body></html>"
     )
     return "".join(parts)

@@ -7,7 +7,9 @@ import {
   Cpu,
   Database,
   FlaskConical,
+  Gauge,
   Globe,
+  ListChecks,
   LogOut,
   Moon,
   Plane,
@@ -15,6 +17,7 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Target,
   Upload,
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
@@ -46,15 +49,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const [hoveredNav, setHoveredNav] = useState<NavTab | null>(null);
   const activeDs = datasets.find((d) => d.is_active) || datasets[0] || null;
 
-  const navItems: Array<{ key: NavTab; label: string; icon: React.ReactNode; color: string }> = [
-    { key: 'week', label: t('navWeek'), icon: <Sparkles className="w-4 h-4" />, color: 'var(--accent)' },
-    { key: 'check', label: t('navCheck'), icon: <Database className="w-4 h-4" />, color: 'var(--muted)' },
-    { key: 'compare', label: t('navCompare'), icon: <BarChart3 className="w-4 h-4" />, color: 'var(--muted)' },
-    { key: 'model', label: t('navModel'), icon: <Cpu className="w-4 h-4" />, color: 'var(--accent)' },
-    { key: 'lab', label: t('navLab'), icon: <FlaskConical className="w-4 h-4" />, color: 'var(--good)' },
-    { key: 'copilot', label: t('navCopilot'), icon: <Bot className="w-4 h-4" />, color: 'var(--warn)' },
-    { key: 'pilot', label: t('navPilot'), icon: <ClipboardCheck className="w-4 h-4" />, color: 'var(--good)' },
-    { key: 'settings', label: t('navSettings'), icon: <Settings className="w-4 h-4" />, color: 'var(--accent)' },
+  const navItems: Array<{ key: NavTab; label: string; icon: React.ReactNode; color: string; group: string }> = [
+    { key: 'today', label: t('navToday'), icon: <ListChecks className="w-4 h-4" />, color: 'var(--accent)', group: t('navGroupDaily') },
+    { key: 'explain', label: t('navExplain'), icon: <Gauge className="w-4 h-4" />, color: 'var(--accent)', group: t('navGroupDaily') },
+    { key: 'campaigns', label: t('navCampaigns'), icon: <Target className="w-4 h-4" />, color: 'var(--good)', group: t('navGroupDaily') },
+    { key: 'model', label: t('navModel'), icon: <Cpu className="w-4 h-4" />, color: 'var(--accent)', group: t('navGroupModel') },
+    { key: 'check', label: t('navCheck'), icon: <Database className="w-4 h-4" />, color: 'var(--muted)', group: t('navGroupModel') },
+    { key: 'week', label: t('navWeek'), icon: <Sparkles className="w-4 h-4" />, color: 'var(--muted)', group: t('navGroupInsights') },
+    { key: 'compare', label: t('navCompare'), icon: <BarChart3 className="w-4 h-4" />, color: 'var(--muted)', group: t('navGroupInsights') },
+    { key: 'lab', label: t('navLab'), icon: <FlaskConical className="w-4 h-4" />, color: 'var(--good)', group: t('navGroupInsights') },
+    { key: 'copilot', label: t('navCopilot'), icon: <Bot className="w-4 h-4" />, color: 'var(--warn)', group: t('navGroupInsights') },
+    { key: 'pilot', label: t('navPilot'), icon: <ClipboardCheck className="w-4 h-4" />, color: 'var(--good)', group: t('navGroupBusiness') },
+    { key: 'settings', label: t('navSettings'), icon: <Settings className="w-4 h-4" />, color: 'var(--accent)', group: t('navGroupBusiness') },
   ];
 
   const handleActivateSnapshot = async (id: number) => {
@@ -82,7 +88,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       >
         <div className="p-4 space-y-4">
           {/* Brand Header */}
-          <div className="group flex items-center gap-3 px-1 cursor-pointer" onClick={() => setActiveTab('week')}>
+          <div className="group flex items-center gap-3 px-1 cursor-pointer" onClick={() => setActiveTab('today')}>
             <motion.div
               whileHover={{ rotate: 14, scale: 1.1 }}
               transition={{ type: 'spring', stiffness: 420, damping: 18 }}
@@ -127,20 +133,26 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             className="flex flex-wrap md:flex-col gap-1"
             onMouseLeave={() => setHoveredNav(null)}
           >
-            {navItems.map((item) => {
+            {navItems.map((item, navIdx) => {
               const active = activeTab === item.key;
+              const firstOfGroup = navIdx === 0 || navItems[navIdx - 1].group !== item.group;
               const isHov = hoveredNav === item.key;
               const numbered = /^(\d+)\s*·\s*(.+)$/.exec(item.label);
               const stepNo = numbered ? numbered[1] : '';
               const navText = numbered ? numbered[2] : item.label;
               return (
+                <React.Fragment key={item.key}>
+                {firstOfGroup && (
+                  <div className="hidden md:block w-full px-3 pt-2.5 pb-0.5 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
+                    {item.group}
+                  </div>
+                )}
                 <button
-                  key={item.key}
                   type="button"
                   onMouseEnter={() => setHoveredNav(item.key)}
                   onClick={() => setActiveTab(item.key)}
                   aria-current={active ? 'page' : undefined}
-                  className="group relative isolate flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs sm:text-[13.5px] transition cursor-pointer"
+                  className="group relative isolate flex items-center gap-3 rounded-xl px-3 py-[7px] text-left text-xs sm:text-[13px] transition cursor-pointer"
                   style={{
                     color: active || isHov ? 'var(--ink)' : 'var(--muted)',
                     fontWeight: active ? 700 : 500,
@@ -181,6 +193,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                     {stepNo}
                   </span>
                 </button>
+                </React.Fragment>
               );
             })}
           </nav>

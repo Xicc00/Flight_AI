@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import FRONTEND_DIST_DIR, settings
 from .database import Base, SessionLocal, engine
 from .routers import (
+    actions_router,
     admin_router,
     agent_router,
     analytics_router,
@@ -16,12 +17,13 @@ from .routers import (
     experiment_router,
     metrics_router,
     model_router,
+    predict_router,
     report_router,
     workspace_router,
 )
 from .services import jobs
 from .services.migrations import run_migrations
-from .services.seed import seed_initial_data
+from .services.seed import ensure_example_campaign, seed_initial_data
 
 
 @asynccontextmanager
@@ -31,6 +33,7 @@ async def lifespan(_app: FastAPI):
     db = SessionLocal()
     try:
         seed_initial_data(db)
+        ensure_example_campaign(db)
     finally:
         db.close()
     jobs.start()
@@ -60,6 +63,8 @@ app.include_router(analytics_router.router)
 app.include_router(model_router.router)
 app.include_router(experiment_router.router)
 app.include_router(agent_router.router)
+app.include_router(predict_router.router)
+app.include_router(actions_router.router)
 app.include_router(report_router.router)
 app.include_router(metrics_router.router)
 app.include_router(admin_router.router)

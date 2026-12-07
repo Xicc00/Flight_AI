@@ -21,9 +21,9 @@ from sqlalchemy.orm import Session
 
 from ..auth import log_audit
 from ..config import DATASETS_DIR, MODELS_DIR
-from ..models import AgentRun, DatasetSnapshot, Experiment, TrainedModel, WeeklyReport, Workspace
+from ..models import AgentRun, Campaign, DatasetSnapshot, Experiment, TrainedModel, WeeklyReport, Workspace
 from .runtime_cache import invalidate_dataset_cache
-from .seed import create_seed_exp001
+from .seed import create_example_campaign, create_seed_exp001
 
 DEMO_SLUG = "skypath-ota"
 DEMO_DEFAULTS = {
@@ -39,6 +39,7 @@ DEMO_DEFAULTS = {
     "llm_base_url": None,
     "hours_per_report": 3.0,
     "staff_cost_per_hour": 25.0,
+    "action_settings_json": None,
 }
 
 
@@ -157,12 +158,14 @@ def reset_demo_workspace(db: Session) -> dict:
     removed_experiments = db.query(Experiment).filter(Experiment.workspace_id == ws.id).delete()
     db.query(AgentRun).filter(AgentRun.workspace_id == ws.id).delete()
     db.query(WeeklyReport).filter(WeeklyReport.workspace_id == ws.id).delete()
+    db.query(Campaign).filter(Campaign.workspace_id == ws.id).delete()
 
     for k, v in DEMO_DEFAULTS.items():
         setattr(ws, k, v)
     ws.active_dataset_id = sample.id if sample else None
     ws.active_model_id = prebuilt.id if prebuilt else None
     db.add(create_seed_exp001(ws.id, ws.active_dataset_id))
+    db.add(create_example_campaign(ws.id, ws.active_dataset_id, ws.active_model_id))
 
     summary = {
         "reset": True,

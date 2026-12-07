@@ -240,6 +240,8 @@ def test_demo_reset_restores_the_public_demo():
         assert r.status_code == 200 and r.json()["reset"] is True
         exps = client.get("/api/experiments", headers=admin).json()
         assert [e["exp_code"] for e in exps] == ["EXP-001"]
+        camps = client.get("/api/actions/campaigns", headers=admin).json()
+        assert [c["code"] for c in camps] == ["CMP-001"] and camps[0]["is_demo"] is True
         assert client.get("/api/reports", headers=admin).json() == []
         ws = client.get("/api/workspaces/current", headers=admin).json()
         assert ws["hours_per_report"] == 3.0

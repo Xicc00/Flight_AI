@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle2, Cpu, Download, Play, Upload } from 'lucide-react';
 import { apiFetch } from '../api/client';
+import { ModelTrust } from '../components/ModelTrust';
 import { RadialGauge, SpotlightCard } from '../components/MotionPrimitives';
 import { useApp } from '../context/AppContext';
 import { fmtInt, fmtPct } from '../utils/format';
@@ -96,7 +97,7 @@ export const ModelStudioPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <span className="text-xs font-medium text-[var(--muted)]">
-                {zh ? '步骤 3 · 模型排序' : 'Step 3 · Model ranking'}
+                {zh ? '步骤 4 · 预测模型' : 'Step 4 · Prediction model'}
               </span>
               <h2 className="font-display text-xl font-extrabold mt-0.5">
                 {zh ? '模型预测性能对比 (20% 留出集验证)' : 'Model Hold-Out Benchmark'}
@@ -432,6 +433,8 @@ export const ModelStudioPage: React.FC = () => {
           </table>
         </div>
       </SpotlightCard>
+
+      <ModelTrust />
     </div>
   );
 };
