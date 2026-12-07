@@ -240,8 +240,8 @@ export const PilotMetricsPage: React.FC = () => {
           value={pctOrDash(ag.adoption_rate)}
           sub={
             zh
-              ? `${ag.drafts} 份草稿中 ${ag.drafts_logged_as_experiments} 份变成实验`
-              : `${ag.drafts_logged_as_experiments} of ${ag.drafts} drafts became experiments`
+              ? `${ag.drafts} 份草稿中 ${ag.drafts_logged_as_experiments} 份变成了活动或实验`
+              : `${ag.drafts_logged_as_experiments} of ${ag.drafts} drafts became campaigns or experiments`
           }
         />
         <Kpi

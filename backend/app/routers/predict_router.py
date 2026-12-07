@@ -67,7 +67,7 @@ def overview(ctx: WorkspaceContext = Depends(get_workspace_context), db: Session
     p, y = pc["p"], pc["y"]
     abandoned = p[y == 0]
     hist = np.histogram(abandoned, bins=np.linspace(0, 1, 21))[0].tolist()
-    quality = ranking_quality([float(x) for x in pc["scored"]["scores"]], [int(v) for v in y])
+    quality = pc.setdefault("_quality", ranking_quality([float(x) for x in pc["scored"]["scores"]], [int(v) for v in y]))
     return {
         "model": _model_info(L["model"]),
         "dataset": {"id": L["snap"].id, "name": L["snap"].name, "period_label": L["snap"].period_label, "rows": len(pc["records"])},
@@ -78,7 +78,7 @@ def overview(ctx: WorkspaceContext = Depends(get_workspace_context), db: Session
         "calibration": predict.reliability(p, y),
         "gains": predict.gains_curve(pc["scored"]["scores"], y),
         "abandoned": {"attempts": int(len(abandoned)), "histogram": hist, "mean_chance": round(float(abandoned.mean()), 4) if len(abandoned) else None},
-        "effects": predict.global_effects(pc),
+        "effects": pc.setdefault("_effects", predict.global_effects(pc)),
     }
 
 
