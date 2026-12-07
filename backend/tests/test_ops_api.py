@@ -4,6 +4,7 @@ health, weekly reports, limits, admin tasks, demo reset and schema migrations.""
 import tempfile
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
@@ -16,6 +17,15 @@ def _login(client: TestClient, role: str) -> dict:
     assert r.status_code == 200
     body = r.json()
     return {"Authorization": f"Bearer {body['access_token']}", "X-Workspace-Id": str(body["workspaces"][0]["id"])}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _fresh_demo_workspace():
+    """Other test modules leave the demo workspace on a broken upload; start from the first-start state."""
+    with TestClient(app) as client:
+        admin = _login(client, "admin")
+        assert client.post("/api/admin/demo-reset", headers=admin).status_code == 200
+    yield
 
 
 def test_agent_runs_are_recorded_and_linked_to_experiments():
