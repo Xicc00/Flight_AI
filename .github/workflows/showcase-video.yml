@@ -1,0 +1,51 @@
+name: Showcase frames
+
+on:
+  push:
+    branches: [showcase-video]
+
+permissions:
+  contents: read
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the web app
+        working-directory: frontend
+        run: npm ci && npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install server and browser
+        run: |
+          pip install -r backend/requirements.txt playwright
+          python -m playwright install --with-deps chromium
+      - name: Start the server
+        working-directory: backend
+        env:
+          STORAGE_DIR: /tmp/fp-storage
+          DATABASE_URL: sqlite:////tmp/fp-storage/ui.db
+          DEMO_LOGIN_ENABLED: "true"
+          JOBS_ENABLED: "false"
+        run: |
+          mkdir -p /tmp/fp-storage
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8000/api/health > /dev/null && break; sleep 2; done
+      - name: Capture frames
+        run: python .github/scripts/showcase_frames.py http://127.0.0.1:8000 frames
+      - name: Print frames into the log
+        if: always()
+        run: |
+          for f in frames/*.jpg; do echo "@@FILE $(basename "$f")"; base64 -w 2000 "$f"; echo "@@END"; done
+      - name: Server log
+        if: always()
+        run: tail -n 60 /tmp/server.log || true
