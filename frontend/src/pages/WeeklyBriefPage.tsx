@@ -3,9 +3,11 @@ import { motion } from 'framer-motion';
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   Bot,
   CheckCircle2,
   Copy,
+  Cpu,
   Layers,
   Printer,
   Send,
@@ -199,7 +201,7 @@ export const WeeklyBriefPage: React.FC<{
   if (loading && !overview) {
     return (
       <div className="py-20 flex flex-col items-center justify-center gap-3 text-sm" style={{ color: 'var(--muted)' }}>
-        <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
         <span>{zh ? '正在运行全链路漏斗诊断与随机森林评分…' : 'Computing funnel diagnostics & TreeSHAP attributions…'}</span>
       </div>
     );
@@ -265,8 +267,8 @@ export const WeeklyBriefPage: React.FC<{
   if (overview.blocked) {
     return (
       <div className="space-y-4">
-        <SpotlightCard className="p-6 space-y-3 border-rose-500/50">
-          <div className="flex items-center gap-2 font-bold text-base text-rose-400">
+        <SpotlightCard className="p-6 space-y-3 border-[var(--bad)]/50">
+          <div className="flex items-center gap-2 font-bold text-base text-[var(--bad)]">
             <AlertTriangle className="w-5 h-5" />
             {zh ? '当前导出文件未通过步骤 1 数据契约校验 (Blocked)' : 'The export did not pass Step 1 Data Check (Blocked)'}
           </div>
@@ -306,8 +308,8 @@ export const WeeklyBriefPage: React.FC<{
     {
       label: t('kpiUsable'),
       icon: <Activity className="w-4 h-4" />,
-      color: '#06b6d4',
-      grad: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+      color: 'var(--muted)',
+      grad: 'var(--muted)',
       num: ds.usable_rows,
       fmt: (v: number) => fmtInt(v),
       sub: zh ? `总原始行 ${fmtInt(ds.total_rows)} · 约 ${ds.weeks_covered} 周` : `of ${fmtInt(ds.total_rows)} raw · ~${ds.weeks_covered} wks`,
@@ -315,8 +317,8 @@ export const WeeklyBriefPage: React.FC<{
     {
       label: t('kpiOverallRate'),
       icon: <Target className="w-4 h-4" />,
-      color: '#10b981',
-      grad: 'linear-gradient(135deg, #10b981, #14b8a6)',
+      color: 'var(--good)',
+      grad: 'var(--good)',
       num: ds.booking_rate,
       fmt: (v: number) => fmtPct(v),
       sub: `${fmtInt(ds.bookings)} ${zh ? '笔已完成出票' : 'completed bookings'}`,
@@ -324,8 +326,8 @@ export const WeeklyBriefPage: React.FC<{
     {
       label: t('kpiClearGaps'),
       icon: <Layers className="w-4 h-4" />,
-      color: '#8b5cf6',
-      grad: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+      color: 'var(--accent)',
+      grad: 'var(--accent)',
       num: overview.total_clear_gaps,
       fmt: (v: number) => fmtInt(v),
       sub: zh ? `最小样本阈值 ≥ ${fmtInt(ds.min_n)}` : `groups ≥ ${fmtInt(ds.min_n)} attempts`,
@@ -333,8 +335,8 @@ export const WeeklyBriefPage: React.FC<{
     {
       label: t('kpiMonthlyAtStake'),
       icon: <TrendingUp className="w-4 h-4" />,
-      color: '#f59e0b',
-      grad: 'linear-gradient(135deg, #f59e0b, #ef4444)',
+      color: 'var(--warn)',
+      grad: 'var(--warn)',
       num: seg?.monthly_gbv_at_stake || 0,
       fmt: (v: number) => fmtCurrency(v, currency),
       sub: seg
@@ -349,135 +351,165 @@ export const WeeklyBriefPage: React.FC<{
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      {/* 5-Step Interactive 3D Pipeline Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        {pipeline.map((s: any, idx: number) => {
-          const barGrad =
-            s.state === 'done'
-              ? 'linear-gradient(90deg, #10b981, #06b6d4)'
-              : s.state === 'ai'
-              ? 'linear-gradient(90deg, #6366f1, #d946ef)'
-              : s.state === 'block'
-              ? 'linear-gradient(90deg, #f43f5e, #fb7185)'
-              : 'linear-gradient(90deg, #f59e0b, #fbbf24)';
-          const dotColor =
-            s.state === 'done'
-              ? '#10b981'
-              : s.state === 'ai'
-              ? '#a855f7'
-              : s.state === 'block'
-              ? '#f43f5e'
-              : '#f59e0b';
-          const stepNavMap: Record<number, 'check' | 'compare' | 'model' | 'week' | 'lab'> = {
-            1: 'check',
-            2: 'compare',
-            3: 'model',
-            4: 'week',
-            5: 'lab',
-          };
+  const stepNavMap: Record<number, 'check' | 'compare' | 'model' | 'week' | 'lab'> = { 1: 'check', 2: 'compare', 3: 'model', 4: 'week', 5: 'lab' };
+  const otherGaps: any[] = (overview.candidates || []).slice(0, 6);
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const gapPoints = seg ? Math.abs(100 * (seg.diff || 0)).toFixed(1) : '0';
 
-          return (
-            <SpotlightCard
-              key={s.step}
-              interactive
-              delay={idx * 0.04}
-              onClick={() => setActiveTab(stepNavMap[s.step] || 'week')}
-              className="group p-3.5 overflow-hidden"
-            >
-              <div className="absolute top-0 inset-x-0 h-1 transition-all duration-300 group-hover:h-1.5" style={{ background: barGrad }} />
-              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
-                <span className="group-hover:text-cyan-400 transition-colors">
-                  {s.step} · {s.title}
-                </span>
-                <span
-                  className="h-2.5 w-2.5 rounded-full transition-transform duration-300 group-hover:scale-125"
-                  style={{ backgroundColor: dotColor, boxShadow: `0 0 12px ${dotColor}` }}
+  return (
+    <div className="space-y-5">
+      {/* Route strip: the five steps of the week as one line, like a flight route. The step waiting on someone is yellow. */}
+      <SpotlightCard className="px-5 py-4">
+        <ol className="grid grid-cols-2 sm:grid-cols-5 gap-x-2 gap-y-4">
+          {pipeline.map((s: any, idx: number) => {
+            const waiting = s.state !== 'done' && s.state !== 'ai' && s.state !== 'block';
+            const markerBg = s.state === 'block' ? 'var(--bad)' : waiting ? 'var(--signal)' : s.state === 'ai' ? 'var(--accent)' : 'var(--surface-2)';
+            const markerInk = s.state === 'block' ? '#ffffff' : waiting ? 'var(--signal-ink)' : s.state === 'ai' ? 'var(--accent-ink)' : 'var(--ink)';
+            return (
+              <li key={s.step} className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(stepNavMap[s.step] || 'week')}
+                  className="group w-full text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-bold border transition-transform duration-200 group-hover:scale-110"
+                      style={{ backgroundColor: markerBg, color: markerInk, borderColor: s.state === 'done' ? 'var(--line-strong)' : markerBg }}
+                    >
+                      {s.state === 'done' ? <CheckCircle2 className="w-3.5 h-3.5" /> : s.step}
+                    </span>
+                    {idx < pipeline.length - 1 && <span className="hidden sm:block h-px flex-1" style={{ backgroundColor: 'var(--line-strong)' }} />}
+                  </div>
+                  <div className="mt-2 pr-3">
+                    <div className="text-[11.5px] font-medium" style={{ color: 'var(--muted)' }}>
+                      {s.step} · {s.title}
+                    </div>
+                    <div className="text-sm font-semibold truncate group-hover:underline underline-offset-2">{s.value}</div>
+                    <div className="text-xs truncate" style={{ color: 'var(--muted)' }}>
+                      {s.detail}
+                    </div>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </SpotlightCard>
+
+      {seg && activeBrief ? (
+        <>
+          {/* Headline: this week's finding in one sentence, what it is worth, and where to go next */}
+          <SpotlightCard delay={0.06} className="p-6 sm:p-7">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded-md px-2 py-0.5 font-semibold" style={{ backgroundColor: 'var(--signal)', color: 'var(--signal-ink)' }}>
+                    {zh ? '本周选定的缺口' : "This week's pick"}
+                  </span>
+                  <span className="rounded-md border px-2 py-0.5 font-medium" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+                    {seg.lever_label}
+                  </span>
+                </div>
+                <h2 className="font-display text-2xl sm:text-[28px] font-bold leading-[1.25]">
+                  {zh ? (
+                    <>
+                      {seg.label}：只有 <span className="font-num" style={{ color: 'var(--bad)' }}>{fmtPct(seg.rate)}</span> 的预订尝试最终出票，比{' '}
+                      {seg.cmp.label}（<span className="font-num">{fmtPct(seg.cmp.rate)}</span>）低 <span className="font-num">{gapPoints}</span> 个百分点。
+                    </>
+                  ) : (
+                    <>
+                      {seg.label}: only <span className="font-num" style={{ color: 'var(--bad)' }}>{fmtPct(seg.rate)}</span> of booking attempts
+                      end in a booking — <span className="font-num">{gapPoints}</span> points below {seg.cmp.label} (
+                      <span className="font-num">{fmtPct(seg.cmp.rate)}</span>).
+                    </>
+                  )}
+                </h2>
+                <dl className="grid grid-cols-3 gap-4 pt-4 border-t" style={{ borderColor: 'var(--line)' }}>
+                  <div>
+                    <dt className="text-xs" style={{ color: 'var(--muted)' }}>{t('bookingsAtStake')}</dt>
+                    <dd className="font-num text-xl sm:text-2xl font-bold mt-0.5">
+                      ≈ <AnimatedCounter value={seg.at_stake || 0} />
+                    </dd>
+                    <dd className="text-[11.5px]" style={{ color: 'var(--muted)' }}>
+                      {zh ? `约 ${ds.weeks_covered} 周的导出数据内` : `in the ~${ds.weeks_covered}-week export`}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs" style={{ color: 'var(--muted)' }}>{zh ? '每月潜在交易额' : 'Booking value at stake'}</dt>
+                    <dd className="font-num text-xl sm:text-2xl font-bold mt-0.5">
+                      <AnimatedCounter value={seg.monthly_gbv_at_stake || 0} formatter={(v: number) => fmtCurrency(v, currency)} />
+                    </dd>
+                    <dd className="text-[11.5px]" style={{ color: 'var(--muted)' }}>
+                      {seg.aov_source === 'assumption'
+                        ? zh
+                          ? `每月，按每单 ${fmtCurrency(seg.effective_aov, currency)} 估算`
+                          : `a month, at ${fmtCurrency(seg.effective_aov, currency)} a booking (estimate)`
+                        : zh
+                        ? '每月，按实际订单金额'
+                        : 'a month, from real booking values'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs" style={{ color: 'var(--muted)' }}>{zh ? '是否可靠' : 'How sure'}</dt>
+                    <dd className="font-num text-xl sm:text-2xl font-bold mt-0.5">{fmtPval(seg.p)}</dd>
+                    <dd className="text-[11.5px]" style={{ color: 'var(--muted)' }}>
+                      {zh ? `${fmtInt(seg.n)} 次尝试 vs ${fmtInt(seg.cmp.n)} 次` : `${fmtInt(seg.n)} vs ${fmtInt(seg.cmp.n)} attempts`}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="no-print flex flex-wrap gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => scrollTo('experiment-brief')}
+                    className="btn-aurora inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer"
+                  >
+                    {zh ? '查看要做的实验' : 'See the experiment to run'}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  {otherGaps.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => scrollTo('other-gaps')}
+                      className="glass-card inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer"
+                    >
+                      {zh ? `另外 ${otherGaps.length - 1} 个缺口` : `${otherGaps.length - 1} other gaps`}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="lg:col-span-5">
+                <ConversionGapVisual
+                  targetLabel={seg.label}
+                  targetRate={seg.rate}
+                  cmpLabel={seg.cmp.label}
+                  cmpRate={seg.cmp.rate}
+                  sameCountryRate={scCheck?.cmp_rate_same_countries}
+                  zh={zh}
                 />
               </div>
-              <div className="font-display font-bold text-sm mt-1 truncate group-hover:translate-x-0.5 transition-transform">
-                {s.value}
-              </div>
-              <div className="text-xs truncate mt-0.5" style={{ color: 'var(--muted)' }}>
-                {s.detail}
-              </div>
-            </SpotlightCard>
-          );
-        })}
-      </div>
-
-      {/* 4 Multi-Spectrum Animated KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {kpiCards.map((k, idx) => (
-          <SpotlightCard key={k.label} interactive delay={0.08 + idx * 0.05} className="group p-4 cursor-default">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold group-hover:text-[var(--ink)] transition-colors" style={{ color: 'var(--muted)' }}>
-                {k.label}
-              </span>
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-md transition-transform duration-300 group-hover:scale-115 group-hover:rotate-6"
-                style={{ background: k.grad, boxShadow: `0 6px 18px -2px ${k.color}85` }}
-              >
-                {k.icon}
-              </div>
-            </div>
-            <div className="font-num text-2xl font-extrabold mt-2 tracking-tight transition-transform duration-300 group-hover:translate-x-0.5">
-              <AnimatedCounter value={k.num} formatter={k.fmt} />
-            </div>
-            <div className="text-[11px] mt-1 truncate" style={{ color: 'var(--muted)' }}>
-              {k.sub}
             </div>
           </SpotlightCard>
-        ))}
-      </div>
 
-      {/* Main 2-Column Decision Brief */}
-      {seg && activeBrief ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT CARD: Verifiable Booking Pattern */}
-          <SpotlightCard delay={0.16} className="lg:col-span-5 p-5 sm:p-6 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
-                {t('patternEyebrow')}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'var(--good-soft)', color: 'var(--good)' }}>
-                  Clear gap
-                </span>
-                <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'var(--info-soft)', color: 'var(--info)' }}>
-                  {seg.lever_label}
-                </span>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT: the evidence, then the other gaps to choose from */}
+          <div className="lg:col-span-5 space-y-5">
+          <SpotlightCard delay={0.12} className="p-5 sm:p-6 space-y-5">
+            <div>
+              <div className="text-xs font-medium" style={{ color: 'var(--muted)' }}>{t('patternEyebrow')}</div>
+              <h3 className="font-display text-lg font-bold mt-0.5">{zh ? '这个缺口站得住吗？' : 'Is the gap real?'}</h3>
             </div>
 
-            <p className="font-display text-lg sm:text-xl font-bold leading-snug">
-              {seg.label}: <span className="font-num text-rose-400">{fmtPct(seg.rate)}</span>{' '}
-              {zh ? '的预订尝试最终完成付款，对比 ' : 'of attempts ended in a booking, vs. '}
-              <span className="font-num text-cyan-400">{fmtPct(seg.cmp.rate)}</span>{' '}
-              {zh ? `(${seg.cmp.label})` : `for ${seg.cmp.label}`}.
-            </p>
-
-            {/* Visual Conversion Chasm Bar Chart */}
-            <ConversionGapVisual
-              targetLabel={seg.label}
-              targetRate={seg.rate}
-              cmpLabel={seg.cmp.label}
-              cmpRate={seg.cmp.rate}
-              sameCountryRate={scCheck?.cmp_rate_same_countries}
-              zh={zh}
-            />
-
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs rounded-xl border p-3.5" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}>
+            <dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-xs">
               <div>
                 <dt style={{ color: 'var(--muted)' }}>{t('attemptsBookings')}</dt>
-                <dd className="font-num font-bold text-sm mt-0.5">
+                <dd className="font-num font-semibold text-sm mt-0.5">
                   {fmtInt(seg.n)} · {fmtInt(seg.b)}
                 </dd>
               </div>
               <div>
                 <dt style={{ color: 'var(--muted)' }}>{t('ci95Range')}</dt>
-                <dd className="font-num font-bold text-sm mt-0.5">
+                <dd className="font-num font-semibold text-sm mt-0.5">
                   {fmtPct(seg.ci[0])} – {fmtPct(seg.ci[1])}
                 </dd>
               </div>
@@ -488,7 +520,7 @@ export const WeeklyBriefPage: React.FC<{
                     {fmtInt(seg.cmp.n)} · {fmtPct(seg.cmp.rate)}
                   </span>
                   {seg.cmp.likeForLike && (
-                    <span className="rounded-md px-1.5 py-0.5 text-[10px] font-sans font-bold" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                    <span className="rounded-md border px-1.5 py-0.5 text-[10.5px] font-sans font-semibold" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
                       {t('likeForLike')}
                     </span>
                   )}
@@ -496,186 +528,159 @@ export const WeeklyBriefPage: React.FC<{
               </div>
               <div>
                 <dt style={{ color: 'var(--muted)' }}>{t('difference')}</dt>
-                <dd className="font-num font-bold text-sm mt-0.5 text-rose-400">
+                <dd className="font-num font-semibold text-sm mt-0.5" style={{ color: 'var(--bad)' }}>
                   {fmtPts(seg.diff)} · {fmtPval(seg.p)}
-                </dd>
-              </div>
-              <div>
-                <dt style={{ color: 'var(--muted)' }}>{t('bookingsAtStake')}</dt>
-                <dd className="font-num font-bold text-sm mt-0.5">
-                  ≈ {fmtInt(seg.at_stake)}
-                </dd>
-              </div>
-              <div>
-                <dt style={{ color: 'var(--muted)' }}>{t('revenueAtStake')}</dt>
-                <dd className="font-num font-bold text-sm mt-0.5 text-amber-400">
-                  {fmtCurrency(seg.monthly_gbv_at_stake, currency)}/mo
-                </dd>
-                <dd className="text-[11px] mt-0.5" style={{ color: 'var(--muted)' }}>
-                  {seg.aov_source === 'assumption'
-                    ? zh
-                      ? `假设每单 ${fmtCurrency(seg.effective_aov, currency)}（可在设置中修改），且差距完全消除`
-                      : `Assumes ${fmtCurrency(seg.effective_aov, currency)} per booking (edit in Settings) and that the gap closes fully`
-                    : zh
-                    ? '假设差距完全消除'
-                    : 'Assumes the gap closes fully'}
                 </dd>
               </div>
             </dl>
 
-            {/* Verify It Yourself SQL/Excel Box */}
-            <div
-              className="rounded-xl border border-dashed p-3.5 text-xs space-y-1"
-              style={{ borderColor: 'var(--line-strong)', backgroundColor: 'var(--accent-soft)' }}
-            >
-              <div className="font-bold" style={{ color: 'var(--accent)' }}>
-                {t('verifyYourself')}
-              </div>
-              <div className="font-num text-[11.5px] leading-relaxed">{seg.verify}</div>
+            {/* Checks: one list, each check one row */}
+            <div className="border-t divide-y" style={{ borderColor: 'var(--line)' }}>
+              {scCheck && (
+                <div className="py-3.5 flex gap-3 text-xs" style={{ borderColor: 'var(--line)' }}>
+                  {scCheck.gap_widens ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--good)' }} />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--warn)' }} />
+                  )}
+                  <div className="space-y-1">
+                    <div className="font-semibold text-[13px]">{t('sameCountryTitle')}</div>
+                    <p className="leading-relaxed" style={{ color: 'var(--muted)' }}>
+                      {zh ? (
+                        <>
+                          如果对照组（{scCheck.compared_with}）旅客的国家构成和当前客群完全一样，其预订率是{' '}
+                          <strong className="font-num" style={{ color: 'var(--ink)' }}>{fmtPct(scCheck.cmp_rate_same_countries)}</strong>，当前组是{' '}
+                          <strong className="font-num" style={{ color: 'var(--ink)' }}>{fmtPct(scCheck.group_rate)}</strong>。
+                          {scCheck.gap_widens ? <strong style={{ color: 'var(--ink)' }}> 差距反而更大：不是客源国造成的。</strong> : ' 部分差距可由客源国分布解释。'}
+                        </>
+                      ) : (
+                        <>
+                          If {scCheck.compared_with} travelers came from exactly the same countries as this group, they would book{' '}
+                          <strong className="font-num" style={{ color: 'var(--ink)' }}>{fmtPct(scCheck.cmp_rate_same_countries)}</strong> of the time vs.{' '}
+                          <strong className="font-num" style={{ color: 'var(--ink)' }}>{fmtPct(scCheck.group_rate)}</strong>.{' '}
+                          {scCheck.gap_widens ? <strong style={{ color: 'var(--ink)' }}>The gap widens — traveler origin does not explain it.</strong> : 'Partly explained by traveler origin mix.'}
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {modelCheck && (
+                <div className="py-3.5 flex gap-3 text-xs" style={{ borderColor: 'var(--line)' }}>
+                  <Cpu className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--muted)' }} />
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[13px]">{t('modelCheckTitle')}</span>
+                      <span className="font-num text-[11px] shrink-0" style={{ color: 'var(--muted)' }}>
+                        {zh ? '模型前 20% 占比' : 'Top-20% share'} {fmtPct(modelCheck.share_in_top_fifth, 0)}
+                      </span>
+                    </div>
+                    {(modelCheck.drivers || []).slice(0, 3).map((d: any) => {
+                      const pos = d.effect > 0;
+                      const barW = Math.min(100, Math.abs(d.effect) * 900);
+                      return (
+                        <div key={d.feature} className="space-y-0.5">
+                          <div className="flex justify-between text-[11.5px]">
+                            <span>{d.label}</span>
+                            <span className="font-num font-semibold" style={{ color: pos ? 'var(--good)' : 'var(--bad)' }}>
+                              {pos ? '+' : '−'}
+                              {Math.abs(d.effect).toFixed(3)}
+                            </span>
+                          </div>
+                          <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--paper)' }}>
+                            <motion.div
+                              className="h-full rounded-full"
+                              style={{ background: pos ? 'var(--good)' : 'var(--bad)' }}
+                              initial={{ width: 0 }}
+                              animate={{ width: `${barW}%` }}
+                              transition={{ duration: 0.6 }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {crossDevice && (
+                <div className="py-3.5 flex gap-3 text-xs" style={{ borderColor: 'var(--line)' }}>
+                  <Activity className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--muted)' }} />
+                  <div className="space-y-1">
+                    <div className="font-semibold text-[13px]">{t('crossDeviceTitle')}</div>
+                    <p className="leading-relaxed" style={{ color: 'var(--muted)' }}>
+                      {zh
+                        ? `基于 visitor_id 跨端追踪：${fmtInt(crossDevice.tracked_mobile_visitors)} 名移动端访客中有 ${fmtInt(crossDevice.switched_to_web_bookings)} 人 (${fmtPct(crossDevice.cross_device_switch_rate)}) 随后在桌面端完成购票。`
+                        : `${fmtInt(crossDevice.switched_to_web_bookings)} of ${fmtInt(crossDevice.tracked_mobile_visitors)} mobile visitors (${fmtPct(crossDevice.cross_device_switch_rate)}) later completed checkout on desktop.`}
+                      {crossDevice.simulated &&
+                        (zh
+                          ? '（模拟数据：这个比例是生成代码设定的，不是真实发现）'
+                          : ' (SIMULATED data: this share is set by the data generator, not a real finding.)')}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Same-Country Standardization Check */}
-            {scCheck && (
-              <div className="rounded-xl border p-3.5 space-y-1 text-xs" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}>
-                <div className="font-bold text-[13px] text-emerald-400">{t('sameCountryTitle')}</div>
-                <p leading-relaxed="true">
-                  {zh ? (
-                    <>
-                      如果对照组（{scCheck.compared_with}）旅客具有与当前客群完全一致的国家构成，其预订率将达{' '}
-                      <strong className="font-num">{fmtPct(scCheck.cmp_rate_same_countries)}</strong>（对比当前组{' '}
-                      <strong className="font-num">{fmtPct(scCheck.group_rate)}</strong>）。
-                      {scCheck.gap_widens ? (
-                        <strong> 差距反而扩大，排除国家分布混杂。</strong>
-                      ) : (
-                        ' 部分差距可由客源国分布解释。'
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      If {scCheck.compared_with} travelers came from the exact same countries as this group, their booking rate would be{' '}
-                      <strong className="font-num">{fmtPct(scCheck.cmp_rate_same_countries)}</strong> vs.{' '}
-                      <strong className="font-num">{fmtPct(scCheck.group_rate)}</strong>.{' '}
-                      {scCheck.gap_widens ? (
-                        <strong>The gap widens — traveler origin does not explain it.</strong>
-                      ) : (
-                        'Partly explained by traveler origin mix.'
-                      )}
-                    </>
-                  )}
-                </p>
-              </div>
-            )}
-
-            {/* Cross-Device Telemetry */}
-            {crossDevice && (
-              <div className="rounded-xl border p-3.5 space-y-1 text-xs" style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-soft)' }}>
-                <div className="font-bold text-[13px]" style={{ color: 'var(--info)' }}>
-                  {t('crossDeviceTitle')}
-                </div>
-                <p>
-                  {zh
-                    ? `基于 visitor_id 跨端追踪：${fmtInt(crossDevice.tracked_mobile_visitors)} 名移动端访客中有 ${fmtInt(crossDevice.switched_to_web_bookings)} 人 (${fmtPct(crossDevice.cross_device_switch_rate)}) 随后在桌面端完成购票。`
-                    : `${fmtInt(crossDevice.switched_to_web_bookings)} of ${fmtInt(crossDevice.tracked_mobile_visitors)} mobile visitors (${fmtPct(crossDevice.cross_device_switch_rate)}) later completed checkout on desktop.`}
-                  {crossDevice.simulated &&
-                    (zh
-                      ? '（模拟数据：这个比例是生成代码设定的，不是真实发现）'
-                      : ' (SIMULATED data: this share is set by the data generator, not a real finding.)')}
-                </p>
-              </div>
-            )}
-
-            {/* Model Attribution Bars */}
-            {modelCheck && (
-              <div className="rounded-xl border p-3.5 space-y-2 text-xs" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}>
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[13px]">{t('modelCheckTitle')}</span>
-                  <span className="font-num text-[11px] rounded-md px-2 py-0.5" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
-                    Top-20% Share: {fmtPct(modelCheck.share_in_top_fifth, 0)}
-                  </span>
-                </div>
-                <div className="space-y-1.5 pt-1">
-                  {(modelCheck.drivers || []).slice(0, 3).map((d: any) => {
-                    const pos = d.effect > 0;
-                    const barW = Math.min(100, Math.abs(d.effect) * 900);
-                    return (
-                      <div key={d.feature} className="space-y-0.5">
-                        <div className="flex justify-between text-[11.5px]">
-                          <span className="font-medium">{d.label}</span>
-                          <span className="font-num font-bold" style={{ color: pos ? 'var(--good)' : 'var(--bad)' }}>
-                            {pos ? '+' : '−'}
-                            {Math.abs(d.effect).toFixed(3)}
-                          </span>
-                        </div>
-                        <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--paper)' }}>
-                          <motion.div
-                            className="h-full rounded-full"
-                            style={{
-                              background: pos
-                                ? 'linear-gradient(90deg, #10b981, #34d399)'
-                                : 'linear-gradient(90deg, #f43f5e, #fb7185)',
-                            }}
-                            initial={{ width: 0 }}
-                            animate={{ width: `${barW}%` }}
-                            transition={{ duration: 0.6 }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Other Clear Gaps Switcher */}
-            <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--line)' }}>
-              <div className="font-bold text-[13px]">{t('otherClearGaps')}</div>
-              <div className="space-y-1.5">
-                {(overview.candidates || []).slice(0, 6).map((c: any) => {
-                  const isSel = c.key === seg.key;
-                  return (
-                    <div
-                      key={c.key}
-                      onClick={() => !isSel && setSelectedPatternKey(c.key)}
-                      className={`hover-lift-tile flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${!isSel ? 'cursor-pointer' : ''}`}
-                      style={{
-                        borderColor: isSel ? 'var(--line-strong)' : 'var(--line)',
-                        background: isSel
-                          ? 'linear-gradient(90deg, rgba(99, 102, 241, 0.18) 0%, rgba(6, 182, 212, 0.08) 100%)'
-                          : 'var(--surface-2)',
-                      }}
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold truncate">{c.label}</div>
-                        <div className="font-num text-[11px]" style={{ color: 'var(--muted)' }}>
-                          {fmtPct(c.rate)} vs {fmtPct(c.cmp.rate)} · ≈{fmtInt(c.at_stake)} {zh ? '单' : 'at stake'} · {c.lever_label}
-                        </div>
-                      </div>
-                      {isSel ? (
-                        <span className="rounded-lg px-2.5 py-1 text-[11px] font-bold shrink-0 text-white" style={{ background: 'linear-gradient(135deg, #4f46e5, #7c3aed)' }}>
-                          {t('selected')}
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPatternKey(c.key)}
-                          className="rounded-lg border px-2.5 py-1 text-[11px] font-bold shrink-0 cursor-pointer hover:border-[var(--accent)] transition"
-                          style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)' }}
-                        >
-                          {t('useThis')}
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+            {/* Verify it yourself */}
+            <div className="text-xs space-y-1.5">
+              <div className="font-semibold">{t('verifyYourself')}</div>
+              <code className="block font-mono text-[11.5px] leading-relaxed rounded-lg px-3 py-2.5 whitespace-pre-wrap" style={{ backgroundColor: 'var(--surface-2)' }}>
+                {seg.verify}
+              </code>
             </div>
           </SpotlightCard>
 
+          {/* Other clear gaps: a compact list to switch the brief to another group */}
+          <SpotlightCard delay={0.16} className="p-5 sm:p-6">
+            <div id="other-gaps" className="scroll-mt-24 flex items-baseline justify-between gap-2">
+              <h3 className="font-display text-base font-bold">{t('otherClearGaps')}</h3>
+              <span className="text-xs" style={{ color: 'var(--muted)' }}>{zh ? '可挽回订单' : 'at stake'}</span>
+            </div>
+            <ul className="mt-2 divide-y" style={{ borderColor: 'var(--line)' }}>
+              {otherGaps.map((c: any) => {
+                const isSel = c.key === seg.key;
+                return (
+                  <li
+                    key={c.key}
+                    className="py-2.5 flex items-center gap-3"
+                    style={{ borderColor: 'var(--line)', boxShadow: isSel ? 'inset 3px 0 0 var(--signal)' : 'none', paddingLeft: isSel ? 10 : 0 }}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-[13px] truncate">{c.label}</div>
+                      <div className="font-num text-[11.5px] truncate" style={{ color: 'var(--muted)' }}>
+                        <span style={{ color: 'var(--bad)' }}>{fmtPct(c.rate)}</span> vs {fmtPct(c.cmp.rate)} · {c.lever_label}
+                      </div>
+                    </div>
+                    <div className="font-num text-[13px] font-semibold shrink-0">≈{fmtInt(c.at_stake)}</div>
+                    {isSel ? (
+                      <span className="rounded-lg px-2.5 py-1 text-[11px] font-semibold shrink-0" style={{ backgroundColor: 'var(--signal)', color: 'var(--signal-ink)' }}>
+                        {t('selected')}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPatternKey(c.key)}
+                        className="rounded-lg border px-2.5 py-1 text-[11px] font-semibold shrink-0 cursor-pointer hover:border-[var(--ink)] transition"
+                        style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-solid)' }}
+                      >
+                        {t('useThis')}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </SpotlightCard>
+          </div>
+
           {/* RIGHT CARD: Experiment Brief, AI Agent & Governance */}
-          <SpotlightCard delay={0.22} className="lg:col-span-7 p-5 sm:p-6 space-y-5">
+          <SpotlightCard delay={0.2} className="lg:col-span-7 p-5 sm:p-6 space-y-5">
+            <div id="experiment-brief" className="scroll-mt-24" />
             <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4" style={{ borderColor: 'var(--line)' }}>
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
+                <div className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
                   {t('briefEyebrow')}
                 </div>
                 <h2 className="font-display text-xl sm:text-2xl font-extrabold mt-0.5">{t('briefTitle')}</h2>
@@ -704,7 +709,8 @@ export const WeeklyBriefPage: React.FC<{
                 <RadialGauge
                   value={activeBrief.ice.score}
                   max={10}
-                  label="ICE Score"
+                  label={zh ? 'ICE 优先级' : 'ICE score'}
+                  sub={zh ? '影响 × 把握 × 难易，满分 10' : 'Impact, confidence, ease (out of 10)'}
                   displayText={`${activeBrief.ice.score}`}
                   gradientId="briefIceGauge"
                 />
@@ -731,11 +737,12 @@ export const WeeklyBriefPage: React.FC<{
             <div
               className="hover-lift-tile rounded-2xl border p-4 space-y-1.5"
               style={{
-                borderColor: 'var(--line-strong)',
-                background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.14) 0%, rgba(6, 182, 212, 0.08) 100%)',
+                borderColor: 'var(--line)',
+                background: 'var(--surface-2)',
+                boxShadow: 'inset 3px 0 0 var(--signal)',
               }}
             >
-              <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
+              <div className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
                 {t('fieldChange')}
               </div>
               <div className="font-display text-base sm:text-lg font-bold leading-snug">
@@ -743,80 +750,53 @@ export const WeeklyBriefPage: React.FC<{
               </div>
             </div>
 
-            {/* Structured Brief Definition List */}
+            {/* The plan: only the rows a manager needs in order to approve it */}
             <dl className="grid grid-cols-1 sm:grid-cols-12 gap-y-3 gap-x-4 text-xs sm:text-[13.5px]">
-              <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
-                {t('fieldPattern')}
-              </dt>
-              <dd className="sm:col-span-9">{activeBrief.pattern_statement}</dd>
-
-              <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
-                {t('fieldWhy')}
-              </dt>
-              <dd className="sm:col-span-9">{activeBrief.why_this_pattern}</dd>
-
               <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
                 {t('fieldHypothesis')}
               </dt>
               <dd className="sm:col-span-9">{activeBrief.hypothesis}</dd>
 
               <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
-                {t('fieldControl')}
-              </dt>
-              <dd className="sm:col-span-9">{activeBrief.control}</dd>
-
-              <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
-                {t('fieldTarget')}
-              </dt>
-              <dd className="sm:col-span-9">
-                <code className="font-num text-xs rounded-md px-2 py-0.5" style={{ backgroundColor: 'var(--surface-2)' }}>
-                  {activeBrief.target_filter}
-                </code>
-              </dd>
-
-              <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
                 {t('fieldMetric')}
               </dt>
-              <dd className="sm:col-span-9">{activeBrief.primary_metric}</dd>
-
-              <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
-                {t('fieldGuardrails')}
-              </dt>
-              <dd className="sm:col-span-9 flex flex-wrap gap-1.5">
-                {(activeBrief.guardrail_metrics || []).map((g: string) => (
-                  <span key={g} className="rounded-lg border px-2 py-0.5 text-xs" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}>
-                    {g}
-                  </span>
-                ))}
+              <dd className="sm:col-span-9 space-y-1.5">
+                <div>{activeBrief.primary_metric}</div>
+                {(activeBrief.guardrail_metrics || []).length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs" style={{ color: 'var(--muted)' }}>
+                      {t('fieldGuardrails')}
+                    </span>
+                    {(activeBrief.guardrail_metrics || []).map((g: string) => (
+                      <span key={g} className="rounded-md border px-2 py-0.5 text-xs" style={{ borderColor: 'var(--line)' }}>
+                        {g}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </dd>
 
               <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
-                {t('fieldSample')}
+                {zh ? '样本与周期' : 'Sample & duration'}
               </dt>
-              <dd className="sm:col-span-9">
-                <strong className="font-num text-cyan-400">{fmtInt(activeBrief.feasibility.per_group)}</strong>{' '}
-                {zh ? '次尝试 / 组，用于检测 ' : 'attempts per group to detect a '}
-                <strong className="font-num">{fmtPct(activeBrief.relative_lift, 0)}</strong>{' '}
-                {zh ? '相对提升 ' : 'relative lift '}
-                (<span className="font-num">{fmtPct(seg.rate)} → {fmtPct(activeBrief.feasibility.target_rate)}</span>), α = 0.05, 80% power.
-              </dd>
-
-              <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
-                {t('fieldDuration')}
-              </dt>
-              <dd className="sm:col-span-9 flex flex-wrap items-center gap-2">
+              <dd className="sm:col-span-9 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>
-                  <strong className="font-num">{activeBrief.feasibility.weeks}</strong>{' '}
-                  {zh ? '周（目标客群周均流量约 ' : 'weeks at ~'}
-                  <span className="font-num">{fmtInt(activeBrief.feasibility.weekly_attempts)}</span>
-                  {zh ? ' 次尝试）' : ' target attempts/week'}
+                  <strong className="font-num">{fmtInt(activeBrief.feasibility.per_group)}</strong>
+                  {zh ? ' 次尝试 / 组，约 ' : ' attempts per group, about '}
+                  <strong className="font-num">{activeBrief.feasibility.weeks}</strong>
+                  {zh ? ' 周' : ' weeks'}
+                  <span style={{ color: 'var(--muted)' }}>
+                    {zh
+                      ? `（目标客群每周约 ${fmtInt(activeBrief.feasibility.weekly_attempts)} 次尝试）`
+                      : ` (~${fmtInt(activeBrief.feasibility.weekly_attempts)} target attempts a week)`}
+                  </span>
                 </span>
                 {activeBrief.feasibility.feasible ? (
-                  <span className="rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ backgroundColor: 'var(--good-soft)', color: 'var(--good)' }}>
+                  <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: 'var(--good-soft)', color: 'var(--good)' }}>
                     {zh ? '周期可行 (≤8周)' : 'Feasible'}
                   </span>
                 ) : (
-                  <span className="rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ backgroundColor: 'var(--bad-soft)', color: 'var(--bad)' }}>
+                  <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: 'var(--bad-soft)', color: 'var(--bad)' }}>
                     {zh ? '周期过长' : 'Too long'}
                   </span>
                 )}
@@ -839,19 +819,57 @@ export const WeeklyBriefPage: React.FC<{
               </dd>
             </dl>
 
-            {/* Collapsible Power Curve */}
-            <details className="rounded-xl border p-3.5 text-xs" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}>
-              <summary className="cursor-pointer font-bold" style={{ color: 'var(--muted)' }}>
-                {t('liftTableSummary')}
+            {/* The rest of the plan, folded away: still copied and printed with the brief */}
+            <details className="rounded-xl border px-4 py-3 text-xs" style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}>
+              <summary className="cursor-pointer font-semibold" style={{ color: 'var(--muted)' }}>
+                {zh ? '完整方案：缺口描述、选择理由、对照组、筛选条件、功效表' : 'Full plan: pattern, why this group, control, target filter, power table'}
               </summary>
-              <div className="mt-3 overflow-x-auto">
+              <dl className="mt-3 grid grid-cols-1 sm:grid-cols-12 gap-y-3 gap-x-4 text-xs sm:text-[13px]">
+                <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
+                  {t('fieldPattern')}
+                </dt>
+                <dd className="sm:col-span-9">{activeBrief.pattern_statement}</dd>
+
+                <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
+                  {t('fieldWhy')}
+                </dt>
+                <dd className="sm:col-span-9">{activeBrief.why_this_pattern}</dd>
+
+                <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
+                  {t('fieldControl')}
+                </dt>
+                <dd className="sm:col-span-9">{activeBrief.control}</dd>
+
+                <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
+                  {t('fieldTarget')}
+                </dt>
+                <dd className="sm:col-span-9">
+                  <code className="font-mono text-xs rounded-md px-2 py-0.5" style={{ backgroundColor: 'var(--surface)' }}>
+                    {activeBrief.target_filter}
+                  </code>
+                </dd>
+
+                <dt className="sm:col-span-3 font-semibold" style={{ color: 'var(--muted)' }}>
+                  {zh ? '可检测提升' : 'Detectable lift'}
+                </dt>
+                <dd className="sm:col-span-9">
+                  {zh ? '可检测 ' : 'Detects a '}
+                  <strong className="font-num">{fmtPct(activeBrief.relative_lift, 0)}</strong>
+                  {zh ? ' 相对提升 ' : ' relative lift '}
+                  (<span className="font-num">{fmtPct(seg.rate)} → {fmtPct(activeBrief.feasibility.target_rate)}</span>), α = 0.05, 80% power.
+                </dd>
+              </dl>
+              <div className="mt-4 overflow-x-auto">
+                <div className="font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>
+                  {t('liftTableSummary')}
+                </div>
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
-                      <th className="py-1.5 text-right">{zh ? '相对提升 (MDE)' : 'Min. Lift'}</th>
-                      <th className="py-1.5 text-right">{zh ? '目标转化率' : 'Target Rate'}</th>
-                      <th className="py-1.5 text-right">{zh ? '每组所需样本' : 'Per Group'}</th>
-                      <th className="py-1.5 text-right">{zh ? '预计周数' : 'Weeks'}</th>
+                      <th className="py-1.5 text-right font-medium">{zh ? '相对提升 (MDE)' : 'Min. lift'}</th>
+                      <th className="py-1.5 text-right font-medium">{zh ? '目标转化率' : 'Target rate'}</th>
+                      <th className="py-1.5 text-right font-medium">{zh ? '每组所需样本' : 'Per group'}</th>
+                      <th className="py-1.5 text-right font-medium">{zh ? '预计周数' : 'Weeks'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -864,13 +882,13 @@ export const WeeklyBriefPage: React.FC<{
                           style={{
                             borderColor: 'var(--line)',
                             fontWeight: isCurr ? 700 : 400,
-                            color: isCurr ? 'var(--accent)' : 'var(--ink)',
+                            boxShadow: isCurr ? 'inset 3px 0 0 var(--signal)' : 'none',
                           }}
                         >
                           <td className="py-1.5 text-right">{fmtPct(row.relative_lift, 0)}</td>
                           <td className="py-1.5 text-right">{fmtPct(row.target_rate)}</td>
                           <td className="py-1.5 text-right">{fmtInt(row.per_group)}</td>
-                          <td className="py-1.5 text-right">{row.weeks} wk</td>
+                          <td className="py-1.5 text-right">{row.weeks} {zh ? '周' : 'wk'}</td>
                         </tr>
                       );
                     })}
@@ -921,18 +939,18 @@ export const WeeklyBriefPage: React.FC<{
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
-                className="rounded-2xl overflow-hidden border border-slate-700/70 bg-[#0b1020] text-emerald-300 shadow-xl"
+                className="rounded-2xl overflow-hidden border border-[#2a2f37] bg-[#14171c] text-[var(--good)] shadow-xl"
               >
-                <div className="flex items-center justify-between px-3.5 py-2 bg-[#131b31] border-b border-slate-700/70">
+                <div className="flex items-center justify-between px-3.5 py-2 bg-[#1e2228] border-b border-[#2a2f37]">
                   <div className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                    <span className="ml-2 text-[11px] font-num text-slate-400">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--bad)]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--warn)]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--good)]" />
+                    <span className="ml-2 text-[11px] font-num text-[var(--muted)]">
                       agent-tool-trace.log
                     </span>
                   </div>
-                  <span className="text-[10px] font-num text-cyan-400 uppercase">Verified Execution</span>
+                  <span className="text-[11px] text-[#9aa1ac]">{zh ? '工具调用记录' : 'Tool calls'}</span>
                 </div>
                 <pre className="max-h-48 overflow-auto p-3.5 text-xs font-num whitespace-pre-wrap leading-relaxed">
                   {agentTrace}
@@ -988,7 +1006,7 @@ export const WeeklyBriefPage: React.FC<{
                           type="checkbox"
                           checked={approveChecked}
                           onChange={(e) => setApproveChecked(e.target.checked)}
-                          className="mt-0.5 accent-indigo-500"
+                          className="mt-0.5 accent-[var(--ink)]"
                         />
                         <span>{activeBrief.manager_question}</span>
                       </label>
@@ -1007,10 +1025,10 @@ export const WeeklyBriefPage: React.FC<{
                         type="button"
                         disabled={approveBusy || !approveChecked || approverName.trim().length < 2}
                         onClick={() => handleCreateExperiment(true)}
-                        className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer text-white transition hover:brightness-110 disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer text-[var(--accent-ink)] transition hover:brightness-110 disabled:opacity-40"
                         style={{
-                          background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                          boxShadow: '0 6px 18px -4px rgba(16, 185, 129, 0.5)',
+                          background: 'var(--good)',
+                          boxShadow: 'none',
                         }}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1025,7 +1043,7 @@ export const WeeklyBriefPage: React.FC<{
                         onClick={() => handleCreateExperiment(false)}
                         className="glass-card inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer hover:border-[var(--accent)]"
                       >
-                        <Send className="w-3.5 h-3.5 text-indigo-400" />
+                        <Send className="w-3.5 h-3.5 text-[var(--accent)]" />
                         {t('submitForReview')}
                       </button>
                     )}
@@ -1035,6 +1053,7 @@ export const WeeklyBriefPage: React.FC<{
             </div>
           </SpotlightCard>
         </div>
+        </>
       ) : (
         <SpotlightCard className="p-6">
           <h2 className="font-display text-lg font-bold">

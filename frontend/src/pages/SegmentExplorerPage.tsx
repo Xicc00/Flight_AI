@@ -57,8 +57,8 @@ export const SegmentExplorerPage: React.FC<{
   const flagBadge = (flag: string) => {
     if (flag === 'clear')
       return (
-        <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'var(--good-soft)', color: 'var(--good)' }}>
-          {zh ? '显著差距' : 'Clear gap'}
+        <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: 'var(--surface-2)', color: 'var(--ink)', boxShadow: 'inset 0 0 0 1px var(--line-strong)' }}>
+          {zh ? '明确差距' : 'Clear gap'}
         </span>
       );
     if (flag === 'possible')
@@ -95,11 +95,11 @@ export const SegmentExplorerPage: React.FC<{
       <SpotlightCard className="p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
-              {zh ? '步骤 2 · 全维度客群与同类条件漏斗对比' : 'Step 2 · Stratified Segment & Funnel Comparison'}
+            <span className="text-xs font-medium text-[var(--muted)]">
+              {zh ? '步骤 2 · 客群对比' : 'Step 2 · Group comparison'}
             </span>
             <h2 className="font-display text-xl font-extrabold mt-0.5">
-              {zh ? '识别低完单率客群与营收流失敞口' : 'Identify High-Impact Conversion Drop-Offs'}
+              {zh ? '哪些旅客群体出票更少？' : 'Which traveler groups book less often?'}
             </h2>
           </div>
 
@@ -130,8 +130,8 @@ export const SegmentExplorerPage: React.FC<{
               ? '每个客群与其余全部预订尝试进行双比例 Z 检验。'
               : 'Each group is compared against all other attempts via two-proportion z-test. '}
             {zh
-              ? `玫红竖线代表对照组转化率；整体均值 ${fmtPct(comp.overall_rate)}；采用 p < 0.01 作为显著阈值。`
-              : `Rose marker: comparison group rate. Overall conversion ${fmtPct(comp.overall_rate)}. Strict p < 0.01 threshold.`}
+              ? `竖线是对照组的出票率；整体出票率 ${fmtPct(comp.overall_rate)}；p < 0.01 才算明确差距。`
+              : `The vertical tick is the comparison group's rate. Overall booking rate ${fmtPct(comp.overall_rate)}. A gap counts as clear at p < 0.01.`}
             {(dim === 'route' || dim === 'market') &&
               (zh
                 ? `（展示流量最大的前 30 个，共 ${fmtInt(comp.total_distinct)} 个）`
@@ -142,11 +142,11 @@ export const SegmentExplorerPage: React.FC<{
         <div className="overflow-x-auto">
           <table className="w-full text-xs sm:text-sm">
             <thead>
-              <tr className="border-b text-xs uppercase" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+              <tr className="border-b text-xs" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
                 <th className="py-2.5 text-left">{zh ? '客群分组' : 'Segment Group'}</th>
                 <th className="py-2.5 text-right">{zh ? '尝试数' : 'Attempts'}</th>
                 <th className="py-2.5 text-right">{zh ? '出票数' : 'Bookings'}</th>
-                <th className="py-2.5 text-left min-w-[180px]">{zh ? '完单率 (95%区间 & 对照红线)' : 'Rate (95% CI & Benchmark)'}</th>
+                <th className="py-2.5 text-left min-w-[180px]">{zh ? '出票率（95% 区间与对照线）' : 'Rate (95% range, comparison tick)'}</th>
                 <th className="py-2.5 text-right">{zh ? '转化率' : 'Rate'}</th>
                 <th className="py-2.5 text-right">{zh ? '对比差值' : 'vs. Comp'}</th>
                 <th className="py-2.5 text-right">p</th>
@@ -166,7 +166,7 @@ export const SegmentExplorerPage: React.FC<{
                 return (
                   <tr
                     key={s.key}
-                    className="border-b last:border-0 hover:bg-indigo-500/5 transition"
+                    className="border-b last:border-0 hover:bg-[var(--surface-2)] transition"
                     style={{ borderColor: 'var(--line)', opacity: isSmall ? 0.5 : 1 }}
                   >
                     <td className="py-3 font-semibold whitespace-nowrap">
@@ -179,10 +179,7 @@ export const SegmentExplorerPage: React.FC<{
                         <motion.div
                           className="absolute inset-y-0 left-0 rounded-full"
                           style={{
-                            background:
-                              s.diff < 0
-                                ? 'linear-gradient(90deg, #6366f1 0%, #06b6d4 100%)'
-                                : 'linear-gradient(90deg, #10b981 0%, #34d399 100%)',
+                            background: s.diff < 0 ? 'var(--bad)' : 'var(--line-strong)',
                           }}
                           initial={{ width: 0 }}
                           animate={{ width: `${barW.toFixed(1)}%` }}
@@ -195,7 +192,7 @@ export const SegmentExplorerPage: React.FC<{
                         <div
                           className="absolute -top-1 -bottom-1 w-0.5 rounded-full"
                           title={`Comparison: ${fmtPct(s.cmp?.rate)}`}
-                          style={{ left: `${cmpLeft.toFixed(1)}%`, backgroundColor: '#f43f5e', boxShadow: '0 0 8px #f43f5e' }}
+                          style={{ left: `${cmpLeft.toFixed(1)}%`, backgroundColor: 'var(--ink)' }}
                         />
                       </div>
                     </td>
@@ -206,7 +203,7 @@ export const SegmentExplorerPage: React.FC<{
                     <td className="py-3 text-right font-num">
                       {isSmall ? '—' : s.p < 0.001 ? '<0.001' : s.p.toFixed(3)}
                     </td>
-                    <td className="py-3 text-right font-num text-amber-400">
+                    <td className="py-3 text-right font-num">
                       {s.monthly_gbv_at_stake > 0 ? fmtCurrency(s.monthly_gbv_at_stake, comp.currency) : '—'}
                     </td>
                     <td className="py-3">{flagBadge(s.flag)}</td>
@@ -218,7 +215,7 @@ export const SegmentExplorerPage: React.FC<{
                           className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold cursor-pointer hover:border-[var(--accent)] whitespace-nowrap"
                           style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}
                         >
-                          {zh ? '生成简报' : 'Brief'} <ArrowUpRight className="w-3 h-3 text-indigo-400" />
+                          {zh ? '生成简报' : 'Brief'} <ArrowUpRight className="w-3 h-3 text-[var(--accent)]" />
                         </button>
                       )}
                     </td>
@@ -232,9 +229,9 @@ export const SegmentExplorerPage: React.FC<{
 
       <SpotlightCard delay={0.12} className="p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Filter className="w-5 h-5 text-indigo-400" />
+          <Filter className="w-5 h-5 text-[var(--accent)]" />
           <h3 className="font-display text-lg font-extrabold">
-            {zh ? '自定义多维交叉漏斗切片器 (Ad-hoc Multi-Filter Lab)' : 'Custom Multi-Filter Cohort Inspector'}
+            {zh ? '自选条件组合查看' : 'Check your own combination'}
           </h3>
         </div>
 
@@ -302,7 +299,7 @@ export const SegmentExplorerPage: React.FC<{
             onClick={runCustomQuery}
             className="btn-aurora rounded-xl py-2.5 px-4 text-xs font-bold cursor-pointer"
           >
-            {zh ? '计算交叉切片' : 'Inspect Slice'}
+            {zh ? '查看这一组' : 'Check this group'}
           </button>
         </div>
 
@@ -314,7 +311,7 @@ export const SegmentExplorerPage: React.FC<{
             </div>
             <div>
               <div style={{ color: 'var(--muted)' }}>{zh ? '样本量 · 转化率' : 'Attempts · Rate'}</div>
-              <div className="font-num font-bold text-sm mt-0.5 text-cyan-400">
+              <div className="font-num font-bold text-sm mt-0.5 text-[var(--ink)]">
                 {fmtInt(customResult.segment.n)} · {fmtPct(customResult.segment.rate)}
               </div>
             </div>

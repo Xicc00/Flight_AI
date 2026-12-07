@@ -147,51 +147,56 @@ export const ExperimentLabPage: React.FC = () => {
 
   const tiles = [
     {
-      label: zh ? '累计实验总数' : 'Total Logged Experiments',
+      label: zh ? '全部实验' : 'All experiments',
       val: exps.length,
-      grad: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+      grad: 'var(--accent)',
       icon: <FlaskConical className="w-4 h-4" />,
     },
     {
-      label: zh ? '待负责人审批' : 'Pending Lead Approval',
+      label: zh ? '等待审批' : 'Waiting for approval',
       val: pendingCount,
-      grad: 'linear-gradient(135deg, #f59e0b, #ef4444)',
+      grad: 'var(--warn)',
       icon: <Clock className="w-4 h-4" />,
     },
     {
-      label: zh ? '已排期 / 运行中' : 'Planned & Running',
+      label: zh ? '已排期或进行中' : 'Planned or running',
       val: activeCount,
-      grad: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+      grad: 'var(--muted)',
       icon: <PlayCircle className="w-4 h-4" />,
     },
     {
-      label: zh ? '已结案经验库' : 'Concluded Knowledge Base',
+      label: zh ? '已结束' : 'Finished',
       val: finishedCount,
-      grad: 'linear-gradient(135deg, #10b981, #14b8a6)',
+      grad: 'var(--good)',
       icon: <Archive className="w-4 h-4" />,
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* 4 Multi-Spectrum Summary Tiles */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {tiles.map((ti, idx) => (
-          <SpotlightCard key={ti.label} interactive delay={idx * 0.05} className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-                {ti.label}
-              </span>
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-md" style={{ background: ti.grad }}>
-                {ti.icon}
+      {/* Counts by status: one row */}
+      <SpotlightCard className="grid grid-cols-2 lg:grid-cols-4">
+        {tiles.map((ti, idx) => {
+          const waiting = idx === 1 && ti.val > 0;
+          return (
+            <div
+              key={ti.label}
+              className={`px-5 py-4 flex items-center gap-3 ${idx > 0 ? 'lg:border-l' : ''} ${idx % 2 === 1 ? 'border-l lg:border-l' : ''} ${idx > 1 ? 'border-t lg:border-t-0' : ''}`}
+              style={{ borderColor: 'var(--line)', boxShadow: waiting ? 'inset 0 3px 0 var(--signal)' : 'none' }}
+            >
+              <span className="shrink-0" style={{ color: 'var(--muted)' }}>{ti.icon}</span>
+              <div>
+                <div className="text-xs" style={{ color: 'var(--muted)' }}>
+                  {ti.label}
+                </div>
+                <div className="font-num text-2xl font-bold">
+                  <AnimatedCounter value={ti.val} />
+                </div>
               </div>
             </div>
-            <div className="font-num text-2xl font-extrabold mt-2">
-              <AnimatedCounter value={ti.val} />
-            </div>
-          </SpotlightCard>
-        ))}
-      </div>
+          );
+        })}
+      </SpotlightCard>
 
       {/* RBAC Notice */}
       {pendingCount > 0 && !canApprove && (
@@ -218,11 +223,11 @@ export const ExperimentLabPage: React.FC = () => {
       <SpotlightCard delay={0.12} className="p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
-              {zh ? '精益画布核心壁垒 · 专属历史实验学习库' : 'Lean Canvas Moat · Institutional Experiment Memory'}
+            <span className="text-xs font-medium text-[var(--muted)]">
+              {zh ? '每个实验都留档，结果可复查' : 'Every experiment is kept, with its result'}
             </span>
             <h2 className="font-display text-xl font-extrabold mt-0.5">
-              {zh ? 'A/B 实验登记、冲突监测与统计显著性 / SRM 核算' : 'Experiment Registry, Conflict Guard & SRM Statistical Evaluator'}
+              {zh ? '实验与结果' : 'Experiments and results'}
             </h2>
           </div>
 
@@ -245,7 +250,7 @@ export const ExperimentLabPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-xs sm:text-sm">
             <thead>
-              <tr className="border-b text-xs uppercase" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
+              <tr className="border-b text-xs" style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}>
                 <th className="py-2.5 text-left">ID / ICE</th>
                 <th className="py-2.5 text-left">{zh ? '目标客群与实验改动' : 'Segment & Variant Change'}</th>
                 <th className="py-2.5 text-left">{zh ? '生命周期状态' : 'Status & Governance'}</th>
@@ -258,12 +263,12 @@ export const ExperimentLabPage: React.FC = () => {
                 const r = t.result;
                 const f = forms[t.id] || { cn: '', cb: '', vn: '', vb: '' };
                 return (
-                  <tr key={t.id} className="border-b last:border-0 align-top hover:bg-indigo-500/5 transition" style={{ borderColor: 'var(--line)' }}>
+                  <tr key={t.id} className="border-b last:border-0 align-top hover:bg-[var(--accent)]/5 transition" style={{ borderColor: 'var(--line)' }}>
                     <td className="py-4">
                       <div className="font-num font-extrabold text-sm">{t.exp_code}</div>
                       <span
-                        className="inline-block mt-1 rounded-md px-2 py-0.5 text-[10px] font-num font-bold text-white"
-                        style={{ background: 'linear-gradient(135deg, #4f46e5, #06b6d4)' }}
+                        className="inline-block mt-1 rounded-md px-2 py-0.5 text-[10px] font-num font-bold text-[var(--accent-ink)]"
+                        style={{ background: 'var(--accent)' }}
                       >
                         ICE {t.ice?.score}/10
                       </span>
@@ -280,7 +285,7 @@ export const ExperimentLabPage: React.FC = () => {
                     </td>
 
                     <td className="py-4 max-w-md space-y-1.5">
-                      <div className="font-bold text-xs uppercase tracking-wide text-cyan-400">
+                      <div className="font-semibold text-xs" style={{ color: 'var(--muted)' }}>
                         {t.pattern_label}
                       </div>
                       <div className="font-semibold leading-snug">{t.change_to_test}</div>
@@ -322,15 +327,15 @@ export const ExperimentLabPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleDecision(t.id, 'approve')}
-                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer text-white"
-                            style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}
+                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer text-[var(--accent-ink)]"
+                            style={{ background: 'var(--good)' }}
                           >
                             <CheckCircle2 className="w-3 h-3" /> {zh ? '批准' : 'Approve'}
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDecision(t.id, 'reject')}
-                            className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold cursor-pointer text-rose-400 border-rose-400/50"
+                            className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold cursor-pointer text-[var(--bad)] border-[var(--bad)]/50"
                           >
                             <XCircle className="w-3 h-3" /> {zh ? '驳回' : 'Reject'}
                           </button>
@@ -343,7 +348,7 @@ export const ExperimentLabPage: React.FC = () => {
                         {fmtPct(t.relative_lift, 0)} lift · {fmtInt(t.per_group_sample)}/grp · {t.planned_weeks} wk
                       </div>
                       {t.est_monthly_revenue_at_stake > 0 && (
-                        <div className="text-[11px] font-num text-amber-400">
+                        <div className="text-[11px] font-num text-[var(--warn)]">
                           GBV: {fmtCurrency(t.est_monthly_revenue_at_stake, currency)}/mo
                         </div>
                       )}
@@ -353,7 +358,7 @@ export const ExperimentLabPage: React.FC = () => {
                         className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-[11px] font-bold cursor-pointer hover:border-[var(--accent)]"
                         style={{ borderColor: 'var(--line)', backgroundColor: 'var(--surface-2)' }}
                       >
-                        <Code2 className="w-3.5 h-3.5 text-indigo-400" />
+                        <Code2 className="w-3.5 h-3.5 text-[var(--accent)]" />
                         {zh ? '导出简报 / SDK' : 'Brief & SDK'}
                       </button>
                     </td>

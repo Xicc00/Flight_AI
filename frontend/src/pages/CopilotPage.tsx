@@ -75,17 +75,17 @@ export const CopilotPage: React.FC = () => {
       <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-4" style={{ borderColor: 'var(--line)' }}>
         <div className="flex items-center gap-3">
           <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg"
-            style={{ background: 'linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6)' }}
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--ink)] border border-[var(--line)] bg-[var(--surface-2)]"
+            
           >
             <Bot className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-gradient-brand">
-              {zh ? '受控工具链问答 · 零幻觉保障' : 'Grounded Tool-Calling Conversational Analyst'}
+            <span className="text-xs font-medium text-[var(--muted)]">
+              {zh ? '就这份数据提问' : 'Ask about this export'}
             </span>
             <h2 className="font-display text-xl font-extrabold">
-              {zh ? '向 AI 数据分析助手提问 (Ask the Analyst Copilot)' : 'Ask the Analyst Copilot'}
+              {zh ? '向分析助手提问' : 'Ask the analyst copilot'}
             </h2>
           </div>
         </div>
@@ -132,18 +132,18 @@ export const CopilotPage: React.FC = () => {
         {messages.length === 0 && (
           <div className="py-16 text-center text-xs space-y-3" style={{ color: 'var(--muted)' }}>
             <div
-              className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center text-white shadow-xl"
-              style={{ background: 'linear-gradient(135deg, #4f46e5, #8b5cf6, #06b6d4)' }}
+              className="w-12 h-12 rounded-xl mx-auto flex items-center justify-center text-[var(--ink)] border border-[var(--line)] bg-[var(--surface)]"
+              
             >
               <Sparkles className="w-7 h-7" />
             </div>
             <div className="font-display font-bold text-sm" style={{ color: 'var(--ink)' }}>
-              {zh ? '实时统计与归因工具已挂载' : 'Deterministic Statistical & SHAP Tools Ready'}
+              {zh ? '问一个关于这份数据的问题' : 'Ask a question about this export'}
             </div>
             <div className="max-w-md mx-auto">
               {zh
-                ? '点击上方任意预设问题，或在下方输入您想核查的客群、市场、模型归因或实验样本量问题。'
-                : 'Click any preset question chip above or type a custom analytical question below.'}
+                ? '点上方的示例问题，或在下方输入：比如某个客群的出票率、哪个市场最弱、一个实验要跑几周。'
+                : 'Pick an example above, or type your own: a group\'s booking rate, the weakest market, how many weeks a test needs.'}
             </div>
           </div>
         )}
@@ -160,7 +160,7 @@ export const CopilotPage: React.FC = () => {
               style={
                 m.role === 'user'
                   ? {
-                      background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                      background: 'var(--accent)',
                       color: '#ffffff',
                     }
                   : { backgroundColor: 'var(--surface-solid)', border: '1px solid var(--line)' }
@@ -168,8 +168,8 @@ export const CopilotPage: React.FC = () => {
             >
               {m.toolsUsed && m.toolsUsed.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-num">
-                  <Wrench className="w-3.5 h-3.5 text-cyan-400" />
-                  <span className="font-semibold text-cyan-400">Tools used:</span>
+                  <Wrench className="w-3.5 h-3.5 text-[var(--ink)]" />
+                  <span className="font-semibold text-[var(--ink)]">Tools used:</span>
                   {m.toolsUsed.map((tl) => (
                     <span key={tl} className="rounded-md px-2 py-0.5" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
                       {tl}
@@ -188,7 +188,7 @@ export const CopilotPage: React.FC = () => {
                   <summary className="cursor-pointer font-semibold">
                     {zh ? '展开工具调用明细' : 'View tool trace'}
                   </summary>
-                  <pre className="mt-1.5 p-2.5 rounded-xl bg-[#0b1020] text-emerald-300 whitespace-pre-wrap">
+                  <pre className="mt-1.5 p-2.5 rounded-xl bg-[#14171c] text-[var(--good)] whitespace-pre-wrap">
                     {m.trace.join('\n')}
                   </pre>
                 </details>
@@ -198,7 +198,7 @@ export const CopilotPage: React.FC = () => {
         ))}
 
         {busy && (
-          <div className="flex items-center gap-2 text-xs font-semibold text-indigo-400">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent)]">
             <Sparkles className="w-4 h-4 animate-spin" />
             {zh ? '正在调用统计与归因工具计算…' : 'Querying statistical & model tools…'}
           </div>
