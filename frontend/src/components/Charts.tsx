@@ -11,10 +11,11 @@ export const LineChart: React.FC<{
   xFormat?: (v: number) => string;
   yFormat?: (v: number) => string;
   height?: number;
+  width?: number;
   marker?: { x: number; label: string };
   ariaLabel: string;
-}> = ({ series, xMax, yMax, xFormat = (v) => String(v), yFormat = (v) => String(v), height = 200, marker, ariaLabel }) => {
-  const W = 600;
+}> = ({ series, xMax, yMax, xFormat = (v) => String(v), yFormat = (v) => String(v), height = 200, width = 600, marker, ariaLabel }) => {
+  const W = width;
   const H = height;
   const pad = { l: 56, r: 14, t: 12, b: 30 };
   const allX = series.flatMap((s) => s.points.map((p) => p.x));

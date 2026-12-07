@@ -5,7 +5,7 @@ export type ActionKey = 'agent_call' | 'price_lock' | 'reminder';
 export const ACTION_ORDER: ActionKey[] = ['agent_call', 'price_lock', 'reminder'];
 
 export const ACTION_COLOR: Record<ActionKey, string> = {
-  agent_call: 'var(--accent)',
+  agent_call: 'var(--info)',
   price_lock: 'var(--warn)',
   reminder: 'var(--good)',
 };

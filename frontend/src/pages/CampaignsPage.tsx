@@ -144,8 +144,8 @@ export const CampaignsPage: React.FC = () => {
                 <tr className="text-left border-b" style={{ borderColor: 'var(--line)', color: 'var(--muted)', backgroundColor: 'var(--surface-2)' }}>
                   <th className="py-2 px-3">{zh ? '方式' : 'Follow-up'}</th>
                   <th className="py-2 px-3">{zh ? '每次成本（$）' : 'Cost per contact ($)'}</th>
-                  <th className="py-2 px-3">{zh ? '挽回购买意向的比例' : 'Share of buying intent won back'}</th>
-                  <th className="py-2 px-3">{zh ? '成交时让利（票价比例）' : 'Incentive on booking (share of fare)'}</th>
+                  <th className="py-2 px-3">{zh ? '挽回购买意向的比例（0–1）' : 'Share of buying intent won back (0–1)'}</th>
+                  <th className="py-2 px-3">{zh ? '成交时让利（占票价，0–0.5）' : 'Incentive on booking (share of fare, 0–0.5)'}</th>
                   <th className="py-2 px-3">{zh ? '来源' : 'Source'}</th>
                 </tr>
               </thead>

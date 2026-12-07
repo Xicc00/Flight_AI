@@ -164,7 +164,10 @@ export const ExplainPage: React.FC = () => {
                   {att.booked ? (zh ? '实际：出票了' : 'Outcome: booked') : zh ? '实际：没有出票' : 'Outcome: not booked'}
                 </span>
                 <div style={{ color: 'var(--muted)' }}>
-                  {zh ? `比 ${fmtPct(shown.percentile, 0)} 的尝试更可能买` : `More likely than ${fmtPct(shown.percentile, 0)} of attempts`}
+                  {(() => {
+                    const top = Math.max(1, Math.round((1 - shown.percentile) * 100));
+                    return zh ? `购买可能性排在前 ${top}%` : `Top ${top}% most likely to book`;
+                  })()}
                 </div>
               </div>
             </div>

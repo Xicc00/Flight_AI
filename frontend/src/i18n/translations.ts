@@ -74,7 +74,7 @@ export const UI_TEXT: Record<Lang, Record<string, string>> = {
     approverLabel: 'Approver name & title',
     approveAndLog: 'Approve & log to Experiment Lab',
     submitForReview: 'Submit for Lead Review',
-    footerGuardrail: 'Every number is calculated in Python. The AI agent only picks and explains, using checked tools. Only a manager can approve a checkout experiment.',
+    footerGuardrail: 'Every number is calculated in Python. The AI agent writes briefings and messages using checked tools. Only a manager can approve a win-back campaign or a checkout experiment.',
   },
   zh: {
     brandSub: '机票预订预测与挽回',
@@ -149,7 +149,7 @@ export const UI_TEXT: Record<Lang, Record<string, string>> = {
     approverLabel: '审批人姓名与职务',
     approveAndLog: '批准并写入实验库',
     submitForReview: '提交给电商负责人审批',
-    footerGuardrail: '所有数字都由 Python 代码计算；AI 只通过受控工具挑选和解释结果；任何结账实验都必须由负责人批准。',
+    footerGuardrail: '所有数字都由 Python 代码计算；AI 通过受控工具写简报和文案；挽回活动和结账实验都必须由负责人批准。',
   },
 };
 

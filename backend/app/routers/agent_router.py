@@ -146,7 +146,66 @@ async def api_analyst_chat(
         past_exps=past_exps,
         language=req.language,
         usage_key=f"user:{ctx.user.id}",
+        extra_tools=_prediction_tools(ctx, snap, model_row, ds),
     )
+
+
+def _prediction_tools(ctx: WorkspaceContext, snap, model_row, ds):
+    """Booking-chance tools for the analyst chat: explain one attempt, and the win-back plan."""
+    import numpy as np
+
+    from ..services import actions as actions_svc
+    from ..services import predict as predict_svc
+    from ..services.runtime_cache import get_prediction_context
+
+    if model_row is None:
+        return None
+    _forest, pctx = get_prediction_context(snap, model_row)
+    if pctx is None:
+        return None
+    econ = actions_svc.load_economics(ctx.workspace.action_settings_json)
+    values = actions_svc.booking_values(ds, ctx.workspace.avg_booking_value, ctx.workspace.gross_margin_pct)
+
+    def explain(args):
+        try:
+            idx = int(args.get("idx"))
+        except (TypeError, ValueError):
+            return {"error": "idx must be an attempt number"}
+        if not 0 <= idx < len(pctx["records"]):
+            return {"error": f"attempt #{idx} is not in this export (0-{len(pctx['records']) - 1})"}
+        e = predict_svc.explain_attempt(pctx, idx)
+        opts = actions_svc.action_gains_for(e["chance"], econ, values)
+        best = max(opts, key=lambda o: o["expected_gain"])
+        return {
+            "idx": idx,
+            "chance": e["chance"],
+            "typical_chance": e["typical_chance"],
+            "booked": e["booked"],
+            "attempt": e["attempt"],
+            "top_reasons": [{"factor": r["label"], "value": r["value"], "effect_pts": round(r["effect"] * 100, 1)} for r in e["reasons"][:5]],
+            "best_follow_up": best["label"] if best["expected_gain"] > 0 else "no follow-up",
+            "best_gain": best["expected_gain"],
+        }
+
+    def plan(_args):
+        cands = np.where(pctx["y"] == 0)[0]
+        p = actions_svc.public_plan(actions_svc.build_plan(pctx["p"], cands, econ, values, days=float(ds.get("weeks") or 4.0) * 7.0))
+        p.pop("profit_curve", None)
+        return p
+
+    decl = [
+        {
+            "name": "explain_attempt",
+            "description": "Booking chance of one attempt (by number), compared with a typical attempt, its five biggest factors in percentage points, its outcome, and the best follow-up.",
+            "parameters": {"type": "object", "properties": {"idx": {"type": "integer"}}, "required": ["idx"]},
+        },
+        {
+            "name": "winback_plan",
+            "description": "The win-back plan for attempts that did not book: contacts, expected bookings, cost and gain per follow-up (agent call, price lock, reminder).",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    ]
+    return decl, {"explain_attempt": explain, "winback_plan": plan}
 
 
 @router.get("/usage")

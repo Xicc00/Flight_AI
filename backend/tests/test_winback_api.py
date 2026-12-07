@@ -198,3 +198,16 @@ def test_score_open_attempts_file():
 
         bad = client.post("/api/predict/score-file", files={"file": ("x.csv", b"a,b\n1,2\n", "text/csv")}, headers=analyst)
         assert bad.status_code == 400
+
+
+def test_analyst_chat_answers_prediction_questions():
+    with TestClient(app) as client:
+        analyst = _login(client, "analyst")
+        ex = client.get("/api/predict/examples", headers=analyst).json()[0]
+        r = client.post("/api/agent/chat", json={"question": f"Why is attempt #{ex['idx']} likely to book?", "language": "en"}, headers=analyst)
+        assert r.status_code == 200
+        body = r.json()
+        assert "explain_attempt" in body["tools_used"] and f"#{ex['idx']}" in body["answer"]
+        r2 = client.post("/api/agent/chat", json={"question": "哪些没完成的预订值得跟进？", "language": "zh"}, headers=analyst).json()
+        assert "winback_plan" in r2["tools_used"] and "客服电话" in r2["answer"]
+

@@ -66,13 +66,14 @@ export const ModelTrust: React.FC = () => {
             ariaLabel={zh ? '校准曲线' : 'Calibration curve'}
             series={[
               { points: [{ x: 0, y: 0 }, { x: maxCal, y: maxCal }], color: 'var(--muted)', label: zh ? '完全准确' : 'Perfect', dashed: true },
-              { points: calPts, color: 'var(--accent)', label: zh ? '实际出票率' : 'Observed rate' },
+              { points: calPts, color: 'var(--info)', label: zh ? '实际出票率' : 'Observed rate' },
             ]}
             xMax={maxCal}
             yMax={maxCal}
             xFormat={(v) => fmtPct(v, 0)}
             yFormat={(v) => fmtPct(v, 0)}
-            height={190}
+            height={230}
+            width={360}
           />
         </div>
         <div className="space-y-1">
@@ -87,7 +88,8 @@ export const ModelTrust: React.FC = () => {
             yMax={1}
             xFormat={(v) => fmtPct(v, 0)}
             yFormat={(v) => fmtPct(v, 0)}
-            height={190}
+            height={230}
+            width={360}
           />
           {at20 && (
             <p className="text-[11px]" style={{ color: 'var(--muted)' }}>

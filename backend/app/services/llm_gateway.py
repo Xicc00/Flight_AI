@@ -817,6 +817,43 @@ def _answer_deterministically(
     q = question.lower()
     zh = language == "zh" or bool(re.search(r"[\u4e00-\u9fff]", question))
 
+    # 0. Prediction questions: one attempt (#123) or the win-back plan
+    m_att = re.search(r"(?:#|attempt\s*|尝试\s*|编号\s*)(\d{1,6})", question, re.IGNORECASE)
+    if m_att and "explain_attempt" in executors:
+        a = executors["explain_attempt"]({"idx": int(m_att.group(1))})
+        if "error" not in a:
+            rs = a["top_reasons"]
+            if zh:
+                items = "；".join(f"{r['factor']} {r['value']}（{r['effect_pts']:+.1f} 个点）" for r in rs)
+                return (
+                    f"预订尝试 #{a['idx']} 的购买概率是 {fmt_pct(a['chance'])}，普通尝试约 {fmt_pct(a['typical_chance'])}。"
+                    f"影响最大的因素：{items}。实际结果：{'出票了' if a['booked'] else '没有出票'}。"
+                    f"如果没买，最划算的跟进是 {a['best_follow_up']}（预期收益 ${a['best_gain']:.2f}）。这些是模型学到的规律，不等于因果。"
+                )
+            items = "; ".join(f"{r['factor']} {r['value']} ({r['effect_pts']:+.1f} pts)" for r in rs)
+            return (
+                f"Attempt #{a['idx']} has a {fmt_pct(a['chance'])} booking chance, against {fmt_pct(a['typical_chance'])} for a typical attempt. "
+                f"Biggest factors: {items}. Outcome: {'booked' if a['booked'] else 'not booked'}. "
+                f"If it did not book, the best follow-up is {a['best_follow_up']} (expected gain ${a['best_gain']:.2f}). These are patterns the model learned, not proven causes."
+            )
+    if "winback_plan" in executors and any(k in q for k in ("win back", "win-back", "follow up", "follow-up", "abandon", "recover")) or (
+        "winback_plan" in executors and any(k in question for k in ("挽回", "跟进", "追回", "没完成"))
+    ):
+        p = executors["winback_plan"]({})
+        ba = p["by_action"]
+        if zh:
+            return (
+                f"这份数据里有 {fmt_int(p['candidates'])} 次预订没有完成，其中 {fmt_int(p['contacts'])} 次值得跟进："
+                f"客服电话 {fmt_int(ba['agent_call']['contacts'])} 次、锁价 {fmt_int(ba['price_lock']['contacts'])} 次、提醒 {fmt_int(ba['reminder']['contacts'])} 次。"
+                f"预计挽回约 {fmt_int(p['expected_bookings'])} 单，扣除成本后多赚约 ${fmt_int(p['expected_gain'])}。挽回比例目前是假设，需要用对照组活动测量。"
+            )
+        return (
+            f"{fmt_int(p['candidates'])} attempts did not end in a booking; {fmt_int(p['contacts'])} are worth a follow-up: "
+            f"{fmt_int(ba['agent_call']['contacts'])} agent calls, {fmt_int(ba['price_lock']['contacts'])} price locks and {fmt_int(ba['reminder']['contacts'])} reminders. "
+            f"Expected: about {fmt_int(p['expected_bookings'])} bookings won back and ${fmt_int(p['expected_gain'])} profit after costs. "
+            f"Win-back rates are assumptions until a campaign measures them against a hold-out group."
+        )
+
     # 1. Mobile + baggage like-for-like question (Acceptance Test T11!)
     if ("bag" in q or "行李" in question) and ("mobile" in q or "手机" in question or "移动" in question):
         s = executors["segment_stats"]({"filters": {"channel": "Mobile", "bag": "Added"}})
@@ -925,10 +962,21 @@ async def run_analyst_chat_agent(
     past_exps: list[dict[str, Any]],
     language: str = "en",
     usage_key: Optional[str] = None,
+    extra_tools: Optional[tuple[list[dict[str, Any]], dict[str, Callable[[dict[str, Any]], Any]]]] = None,
 ) -> dict[str, Any]:
     trace_lines: list[str] = []
     called_names: list[str] = []
     declarations, executors = build_agent_toolbox(ds, scored, ws, past_exps, trace_lines, called_names)
+    if extra_tools:
+        extra_decl, extra_exec = extra_tools
+        declarations = declarations + extra_decl
+        for name, fn in extra_exec.items():
+            def _wrapped(args: dict[str, Any], _name: str = name, _fn: Callable[[dict[str, Any]], Any] = fn) -> Any:
+                called_names.append(_name)
+                trace_lines.append(f"→ {_name}({json.dumps(args, ensure_ascii=False)})")
+                return _fn(args)
+
+            executors[name] = _wrapped
     cfg = resolve_llm_config(ws)
     llm_error: Optional[str] = None
     limit_reason = ai_guard.consume(usage_key) if (cfg["api_key"] and usage_key) else None

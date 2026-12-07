@@ -7,7 +7,7 @@ import { useApp } from '../context/AppContext';
 import { fmtCurrency, fmtInt, fmtPct } from '../utils/format';
 import { ACTION_COLOR, ACTION_ORDER, actionHint, actionLabel, downloadCsv, pts, reasonText } from '../utils/winback';
 
-const PAGE = 50;
+const PAGE = 25;
 
 const Tile: React.FC<{ label: string; value: string; sub: string }> = ({ label, value, sub }) => (
   <SpotlightCard className="p-4 space-y-1">
