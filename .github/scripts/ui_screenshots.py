@@ -39,14 +39,14 @@ with sync_playwright() as p:
             if i > 0:
                 page.locator("nav button").nth(NAV_ORDER.index(key)).click()
                 page.wait_for_timeout(3500)
-            page.screenshot(path=str(OUT / f"{lang}-{i + 1}-{key}.png"), full_page=True)
+            page.screenshot(path=str(OUT / f"{lang}-{i + 1}-{key}.jpg"), full_page=True, type="jpeg", quality=55)
         if lang == "en":
             # Run the rule-based AI briefing on the win-back list
             page.locator("nav button").nth(0).click()
             page.wait_for_timeout(2500)
             page.get_by_role("button", name="AI: brief the team & draft messages").click()
             page.wait_for_timeout(3000)
-            page.screenshot(path=str(OUT / "en-6-today-briefing.png"), full_page=True)
+            page.screenshot(path=str(OUT / "en-6-today-briefing.jpg"), full_page=True, type="jpeg", quality=55)
         (OUT / f"{lang}-errors.txt").write_text("\n".join(errors) or "no page errors", encoding="utf-8")
         ctx.close()
     browser.close()

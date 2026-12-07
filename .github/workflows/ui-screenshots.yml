@@ -44,6 +44,11 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8000/api/health && break; sleep 2; done
       - name: Take screenshots
         run: python .github/scripts/ui_screenshots.py http://127.0.0.1:8000 screenshots
+      - name: Print screenshots into the log (base64, for environments that cannot download artifacts)
+        if: always()
+        run: |
+          cat screenshots/*errors.txt || true
+          for f in screenshots/*.jpg; do echo "@@FILE $(basename "$f")"; base64 -w 2000 "$f"; echo "@@END"; done
       - name: Server log
         if: always()
         run: tail -n 80 /tmp/server.log || true

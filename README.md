@@ -1,74 +1,78 @@
 # FlightPulse AI — Flight Booking Conversion Assistant
 
-A course prototype (MVP) of an AI agent for online travel agencies (OTAs). It answers one question each week: **"Which checkout change should we test next?"** It reads a booking export, finds one booking pattern that the data supports, and drafts one A/B experiment that a manager must approve.
+**Win back the flight bookings you are about to lose.** FlightPulse predicts whether each unfinished booking attempt would still buy, explains why, and picks the follow-up that pays most — an agent call, a 24-hour price lock, a reminder, or nothing. A random hold-out group proves how many bookings the follow-up really added.
 
-课程原型（MVP）：给在线旅行社用的 AI agent。每周读取订票数据，找出一个有数据支持的问题，起草一个 A/B 实验，由经理审批后才执行。
+预测每一次没完成的机票预订还会不会买，解释原因，算出最划算的跟进方式（客服电话、锁价、提醒或不联系），再用随机对照组证明跟进真正多带来了多少订单。
 
-Built from the Lean Canvas in [`docs/Flight_Booking_Lean_Canvas.md`](./docs/Flight_Booking_Lean_Canvas.md) and the build spec in [`docs/Flight_Booking_Agent_Build_Spec.md`](./docs/Flight_Booking_Agent_Build_Spec.md).
+Built from the Lean Canvas in [`docs/Flight_Booking_Lean_Canvas.md`](./docs/Flight_Booking_Lean_Canvas.md) ([PDF](./docs/Flight_Booking_Lean_Canvas.pdf)); demo script in [`docs/Demo_Script_EN_CN.md`](./docs/Demo_Script_EN_CN.md).
 
 | | |
 | --- | --- |
 | Author（作者） | JIANG YUANHAO — course "Building Your Own AI Business Model" |
 | Live demo（在线演示） | <https://flight-ai.top> — one-click demo roles; the demo is restored every night and uploads are deleted after 2 hours |
-| Status（状态） | Course prototype. Analysis, model and experiment maths are tested; it has not yet run a pilot with a real travel agency |
+| Status（状态） | Course prototype. Prediction, explanation, decision and measurement maths are tested; it has not yet run a pilot with a real travel agency |
 | Data（数据） | Public British Airways customer booking sample, 50,000 attempts (no prices, dates or customer IDs) |
 
 ### Why this problem（为什么做这个）
 
 - Flight checkouts lose most visitors: SaleCycle's data from 90+ travel brands put airline booking abandonment at about 88% and online travel overall at about 81% ([PhocusWire](https://www.phocuswire.com/Tracking-280-million-online-travel-bookings)). Across all of e-commerce the average is about 70% ([Baymard Institute, 50 studies](https://baymard.com/lists/cart-abandonment-rate)).
 - Mobile converts worse: on travel and hospitality sites in 2023, desktop visitors converted at 7.6% and mobile visitors at 2.6% (Contentsquare via [Statista](https://www.statista.com/statistics/1350599/conversion-rate-travel-tourism-websites-by-device-worldwide/)). The BA sample shows the same direction: mobile 10.8% vs web 15.5%.
-- Checkout design is fixable: Baymard estimates that a large site can gain about 35% in conversion from checkout usability fixes alone ([Baymard](https://baymard.com/blog/cart-abandonment-rate)). The hard part for a small team is choosing *which* change to test and proving it worked — that is the job of this assistant.
+- Most agencies send the same abandoned-booking e-mail to everyone (or nothing) and never measure whether it caused a booking. The hard part is deciding *who* to contact, *how*, and proving it worked — that is the job of this assistant.
 
-（机票结账流失率很高，手机端转化更低，而结账设计是可以改进的。难点是选出值得测试的改动并证明它有效，这正是本工具要做的。）
+（机票结账流失率很高。旅行社通常给所有人发同样的提醒或干脆不发，也从不测量有没有用。难点是决定联系谁、怎么联系，并证明有效，这正是本工具要做的。）
 
 ---
 
-## 1. What it does（功能）
+## 1. What it does（功能）: predict → explain → decide → prove
 
-| Step | What happens | Who does it |
+| Step (page) | What happens | Who does it |
 | --- | --- | --- |
-| 1. Data check | Required columns, outcomes, value ranges, duplicates, small groups (checks C1–C9) | Code |
-| 2. Group comparison | Booking rate per group, Wilson 95% range, two-proportion z-test, same-country check | Code |
-| 3. Model check | Random forest scores each attempt; tree path attribution (a fast approximation of SHAP) explains the scores | Code (scikit-learn) |
-| 4. Experiment draft | An LLM agent calls read-only tools (`list_patterns`, `segment_stats`, `compare_dimension`, `model_drivers`, `sample_size`, `past_tests`, `check_conflicts`, `list_values`) and writes the brief. Code then recomputes sample size, duration and revenue estimates. | LLM + code |
-| 5. Approval | Only a signed-in E-Commerce Lead (approver) or Admin can approve. Approved tests go to the experiment log, which the agent reads next week. | Human |
+| **1 · Win-back list** | Every attempt that did not end in a booking gets a **booking chance**. Code compares each follow-up's expected gain — `chance × win-back rate × margin − contact cost − incentive` — and picks the best (agent call, price lock, reminder, or none), with a daily cap on agent calls. Shows the plan per action, expected bookings and profit, a profit curve and the ranked list with reasons. | Model + code |
+| AI briefing | An LLM agent calls tools (`get_plan_summary`, `get_group_profile`, `get_campaign_results`) and writes a team briefing and the three follow-up messages. Without an API key it uses rule-based templates and says so. | LLM + code |
+| **2 · Booking chance & reasons** | Per attempt: booking chance vs a typical attempt, each factor's push in percentage points (tree path attribution, a fast SHAP approximation), a sanity check against similar attempts, the gain of each follow-up, and a **what-if** editor that re-scores a changed attempt. Below: the average effect of every factor value across all attempts. | Model |
+| **3 · Campaigns & proof** | Turn the list into a campaign: a random **hold-out group** (10% by default) is not contacted. A manager approves; the list is exported with messages; outcomes are recorded; the app measures the real uplift per action (two-proportion z-test), extra bookings, profit and return — and can replace assumed win-back rates with the measured ones. | Human + code |
+| **4 · Model studio** | Train or upload the random forest; hold-out AUC and top-fifth rate; **calibration** (predicted vs observed), **gains** curve, distribution of chances. | Code (scikit-learn) |
+| 5 · Data check | Required columns, outcomes, value ranges, duplicates, small groups (checks C1–C9); column mapping for other exports. | Code |
 
-Other features: CSV column mapping for exports with different column names, optional `attempt_timestamp` / `visitor_id` / `booking_value` columns, model retraining per workspace, SRM (sample ratio mismatch) check on results, English / 简体中文 interface.
+**Score new open attempts:** on the Win-back list, upload a CSV of today's unfinished attempts (same columns, no `booking_complete` needed) or try the bundled sample — each row gets a chance, reasons and a follow-up, downloadable as CSV.
+
+**How the booking chance is made:** the random forest (trained with balanced class weights) ranks attempts; isotonic regression on attempts with known outcomes turns the score into a calibrated chance — "of attempts that scored like this one, X% booked". Reasons are scaled so they add up to the difference from a typical attempt.
+
+**Checkout insights (secondary):** the original weekly brief is still there — segment comparison with Wilson ranges, z-tests and a same-country check, an LLM agent that drafts one checkout A/B test, server-side ICE priority, and the experiment log with SRM checks.
 
 ### Pilot metrics, model health and weekly reports（试点指标、模型健康、周报）
 
-The **Pilot Metrics & Model Health** page (nav item 6) measures the Lean Canvas key metrics from the workspace's own records, so a pilot can show whether the assistant is worth paying for:
+The **Pilot metrics & model health** page measures the Lean Canvas key metrics from the workspace's own records:
 
 | Metric | How it is measured |
 | --- | --- |
-| Approval rate | Approved ÷ (approved + rejected) experiments; example entries such as EXP-001 are excluded |
-| Test win rate | Finished tests whose variant beat control at p < 0.05 (two-proportion z-test on the recorded result) |
-| Draft adoption | Agent drafts that were logged as experiments (each draft is stored as an *agent run* and linked to its experiment) |
-| AI vs rules | Approval and win rates for LLM drafts and rule-based drafts side by side |
-| Learning loop | Rejection notes are listed and given to the agent before its next draft |
-| Time saved | Weeks with a saved report × hours per report (Admin sets hours and staff cost), compared with the USD 99/month price |
-| Model health | ROC-AUC and top-fifth booking rate of the active model on the current export vs. its hold-out test; flagged when the export *is* the training data |
-| Data drift | Population Stability Index (PSI) per dimension between the training export and the current one (< 0.1 stable, 0.1–0.25 moderate, ≥ 0.25 major) → verdict *healthy / watch / retrain* |
+| Extra bookings & profit (win-back) | Finished campaigns: contacted vs hold-out booking rate × contacts; profit after contact costs and incentives; compared with the USD 99/month price. The example CMP-001 is excluded |
+| Test win rate / approval rate | Checkout experiments; example entries such as EXP-001 are excluded |
+| Draft adoption | AI drafts that became a campaign or an experiment (each draft is stored as an *agent run*) |
+| Time saved | Weeks with a saved report × hours per report (Admin sets hours and staff cost) |
+| Model health | ROC-AUC and top-fifth rate on the current export vs the hold-out test; flagged when the export *is* the training data |
+| Data drift | Population Stability Index per dimension between the training export and the current one → *healthy / watch / retrain* |
 
-**Weekly one-page report:** "One-page report" on the brief page opens a printable HTML page (pattern, comparison, same-country check, experiment, data checks, model, other gaps). Reports can be saved; the server also saves one per workspace every Monday at 08:00 (rule-based, no AI credits).
-
-**ICE priority** is computed on the server from the evidence (impact from bookings at stake; confidence from the p-value, like-for-like comparison and sample size; ease from the weeks needed and the kind of change). Values sent by the browser are ignored.
-
-
----
+**Weekly one-page report** (printable HTML, saved every Monday 08:00 by a scheduled job): the win-back plan with the top of the list, the last measured campaign, the checkout pattern and experiment, data checks and the model.
 
 ## 2. Read this before a demo（演示前必读）
 
-**The AI agent needs an LLM API key.** Without one, step 4 and the chat use built-in rules instead, and the UI labels them "Rule-based draft · no AI (LLM) used". Add a key on the **Workspace & AI** settings page (Admin) or in `.env` (`GEMINI_API_KEY=...`). If a key is set but the call fails, the trace shows the error and the draft is labelled rule-based.
-（没有配置 API key 时，第 4 步和问答由规则生成，页面会明确标注"未使用 AI"。演示前请先配置 Gemini key。）
+**The AI agent needs an LLM API key.** Without one, the briefing, the checkout brief and the chat use built-in rules instead, and the UI labels them "no AI used". Add a key on the **Workspace & AI** settings page (Admin) or in `.env` (`GEMINI_API_KEY=...`). If a key is set but the call fails, the trace shows the error and the draft is labelled rule-based.
+（没有配置 API key 时，简报、结账方案和问答由规则生成，页面会明确标注"未使用 AI"。演示前请先配置 Gemini key。）
 
 **Simulated dataset.** The upload dialog offers "Simulated demo data (6,000 rows)". It is generated by code in `backend/app/routers/dataset_router.py`; its rates (desktop vs mobile, mobile-to-desktop switching, order values) are set by the generator. Use it only to show how column mapping, cross-device stats and revenue maths work, never as evidence.
 （"模拟演示数据"是代码生成的，其中的比例是写死的，只能用来演示功能，不能当作发现。）
 
-**Revenue figures are estimates.** The British Airways sample has no prices, so the headline card shows *bookings* at stake per month, and the money value only as an estimate based on the workspace's assumed average booking value (default USD 420, editable in Settings), assuming the gap closes fully.
-（英航数据没有价格：首页卡片显示每月可多出的预订数，金额只作为估算，默认每单 420 美元，并假设差距完全消除。）
+**Money is an estimate.** The British Airways sample has no prices, so value per booking is the workspace's assumption (default USD 420 at 12% margin, editable in Settings). The UI labels it.
+（英航数据没有价格：每单价值按工作空间的假设计算，默认 420 美元、毛利 12%，页面会标注。）
 
-**A gap is a correlation.** The experiment exists to test whether the change causes more bookings.
+**Win-back rates are assumptions until measured.** Defaults: reminder wins back 5% of the buying intent at USD 0.05, price lock 10% at USD 0.60 plus a 2% incentive on booking, agent call 20% at USD 3.50 (max 40 calls a day). Admins can change them on the Campaigns page; a finished campaign replaces them with measured values.
+（各种跟进的挽回比例在测量前都是假设，管理员可以修改；活动结束后可以换成实测值。）
+
+**In-sample scores.** The bundled model was trained on the bundled export, so its chances on that export are slightly optimistic; the app says so. Upload a newer export or score a new file for a real test. CMP-001 is an example campaign with simulated results.
+（内置模型是在同一份数据上训练的，概率略偏乐观，页面会提示。CMP-001 是模拟结果的示例活动。）
+
+**A pattern is a correlation.** Reasons and segment gaps show what the model learned, not proven causes; hold-out groups and A/B tests test cause.
 
 ---
 
@@ -104,15 +108,15 @@ The root `Dockerfile` builds the React app and the FastAPI server into one image
 
 ## 4. Demo accounts and roles（演示账号与角色）
 
-On first start the app creates the **SkyPath Airlines & OTA** workspace with the 50,000-row British Airways sample, the pre-trained random forest and the example experiment `EXP-001` (an example entry, not a real result).
+On first start the app creates the **SkyPath Airlines & OTA** workspace with the 50,000-row British Airways sample, the pre-trained random forest, the example experiment `EXP-001` and the example campaign `CMP-001` (example entries with simulated results, not evidence).
 
 Click a role card on the login page, or sign in with password `demo1234`:
 
 | Role | Email | Can do |
 | --- | --- | --- |
-| Analyst (Growth PM) | `growth@skypath-ota.com` | Upload/map CSVs, explore groups, run the agent, **submit** briefs for approval |
-| Approver (E-Commerce Lead) | `lead@skypath-ota.com` | Analyst rights + approve/reject briefs, change experiment status, record results |
-| Admin (Platform Admin) | `admin@skypath-ota.com` | All of the above + workspace settings and AI keys, train/upload/activate models, reset the experiment log |
+| Analyst (Growth PM) | `growth@skypath-ota.com` | Upload/map CSVs, see the win-back list and reasons, run the agents, **submit** campaigns and briefs for approval |
+| Approver (E-Commerce Lead) | `lead@skypath-ota.com` | Analyst rights + approve/reject campaigns and briefs, record campaign and experiment results |
+| Admin (Platform Admin) | `admin@skypath-ota.com` | All of the above + follow-up costs and win-back rates, workspace settings and AI keys, train/upload/activate models, restore the demo |
 
 The server enforces these roles; the UI hides the actions a role cannot take.
 
@@ -172,9 +176,9 @@ cd backend
 pytest -v
 ```
 
-The suite checks the build-spec acceptance tests (§13 T1–T12) on the bundled data, plus column mapping, role enforcement, key handling, simulated-data labels, SRM detection and model retraining. `test_ops_api.py` covers agent-run tracking, server-side ICE, pilot metrics, model health, weekly reports, sign-in and registration limits, the AI usage limit, backups, migrations and the demo reset; `test_units.py` covers the limit, PSI, metrics, report-escaping, backup and schedule helpers.
+The suite checks the build-spec acceptance tests (§13 T1–T12) on the bundled data, plus column mapping, role enforcement, key handling, simulated-data labels, SRM detection and model retraining. `test_winback_api.py` covers booking chances, reasons, what-if, the win-back plan and settings, the AI briefing, the campaign lifecycle with hold-out groups and learning, and scoring a new file. `test_ops_api.py` covers agent-run tracking, server-side ICE, pilot metrics, model health, weekly reports, sign-in and registration limits, the AI usage limit, backups, migrations and the demo reset; `test_units.py` covers calibration, reasons, plan economics, campaign measurement, limits, PSI, metrics, report escaping, backups and the schedule.
 
-GitHub Actions (`.github/workflows/tests.yml`) runs the backend tests and the frontend type check and build on every push and pull request.
+GitHub Actions (`.github/workflows/tests.yml`) runs the backend tests and the frontend type check and build on every push and pull request; `ui-screenshots.yml` starts the app and saves screenshots of the main pages.
 
 ---
 
@@ -184,13 +188,15 @@ GitHub Actions (`.github/workflows/tests.yml`) runs the backend tests and the fr
 ├── backend/
 │   ├── app/
 │   │   ├── main.py                  # FastAPI entry point, serves the built SPA, /api/health
-│   │   ├── models.py                # SQLAlchemy: users, workspaces, datasets, models, experiments, agent runs, weekly reports, audit log
+│   │   ├── models.py                # SQLAlchemy: users, workspaces, datasets, models, campaigns, experiments, agent runs, reports, audit log
 │   │   ├── auth.py                  # JWT, bcrypt, roles, encrypted secrets
 │   │   ├── services/
 │   │   │   ├── schema_mapper.py     # CSV column aliases and value normalisation
 │   │   │   ├── analytics_engine.py  # C1–C9 checks, Wilson CI, z-test, same-country check, SRM
 │   │   │   ├── ml_engine.py         # scikit-learn random forest training, scoring, path attribution
 │   │   │   ├── llm_gateway.py       # LLM tool-calling loop (Gemini, OpenAI, Anthropic, DeepSeek) + rule-based fallback
+│   │   │   ├── predict.py           # Calibrated booking chance, reasons, global effects, what-if, scoring new files
+│   │   │   ├── actions.py           # Follow-up economics, win-back plan, hold-out groups, campaign measurement
 │   │   │   ├── pilot_metrics.py     # Lean Canvas key metrics, PSI drift, ranking quality, model-health verdict
 │   │   │   ├── report.py            # Printable weekly one-page report
 │   │   │   ├── guards.py            # AI usage, sign-in and registration limits
@@ -198,7 +204,7 @@ GitHub Actions (`.github/workflows/tests.yml`) runs the backend tests and the fr
 │   │   │   ├── backup.py · migrations.py · demo.py
 │   │   │   └── seed.py              # Demo workspace, BA sample, model, EXP-001
 │   │   └── routers/                 # REST API
-│   ├── data/                        # customer_booking.csv (BA sample) and forest.json
+│   ├── data/                        # customer_booking.csv (BA sample), forest.json, sample_open_attempts.csv
 │   └── tests/
 ├── frontend/                        # React + TypeScript + Tailwind + Vite (EN / 中文)
 ├── docs/                            # Lean Canvas, build spec, demo script
